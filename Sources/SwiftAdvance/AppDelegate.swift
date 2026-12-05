@@ -1,0 +1,277 @@
+import AdvanceCore
+import AppKit
+import UniformTypeIdentifiers
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
+    private let audio = AudioOutput()
+    private let input = InputController()
+    private var windowController: EmulatorWindowController!
+    private var preferences: PreferencesWindowController?
+    private var session: EmulatorSession?
+    private let recentMenu = NSMenu(title: "Open Recent")
+    private var currentSlot = 1
+    private var fastForwardToggled = false
+    private var fastForwardHeld = false
+    private var pendingOpen: URL?
+
+    // MARK: Lifecycle
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = buildMenu()
+        windowController = EmulatorWindowController(input: input)
+        windowController.gameView.onOpenFile = { [weak self] url in self?.open(url) }
+        input.onChange = { [weak self] buttons, ff in
+            guard let self else { return }
+            session?.setButtons(buttons)
+            fastForwardHeld = ff
+            updateFastForward()
+        }
+        windowController.showWindow(nil)
+        NSApp.activate()
+        if let url = pendingOpen { open(url) }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first else { return }
+        if windowController == nil { pendingOpen = url } else { open(url) }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        session?.stop()
+        audio.stop()
+    }
+
+    // MARK: Opening games
+
+    func open(_ url: URL) {
+        closeROM(nil)
+        var biosURL: URL? = nil
+        if let path = Settings.biosPath {
+            if FileManager.default.fileExists(atPath: path) {
+                biosURL = URL(fileURLWithPath: path)
+            } else {
+                windowController.showMessage("BIOS file not found; using the built-in BIOS")
+            }
+        }
+        do {
+            let s: EmulatorSession
+            do {
+                s = try EmulatorSession(romURL: url, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
+            } catch let error as BIOSError {
+                windowController.showMessage("\(error) Using the built-in BIOS.")
+                s = try EmulatorSession(romURL: url, biosURL: nil, showBootLogo: false, audio: audio.buffer)
+            }
+            s.onMessage = { [weak self] text in self?.windowController.showMessage(text) }
+            s.fastForwardSpeed = Settings.fastForwardSpeed
+            session = s
+            windowController.show(session: s)
+            audio.buffer.clear()
+            audio.start()
+            s.start()
+            Settings.noteRecent(url)
+            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Could not open “\(url.lastPathComponent)”."
+            alert.informativeText = "\(error)"
+            alert.runModal()
+        }
+    }
+
+    @objc func openDocument(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose a Game Boy Advance ROM"
+        var types: [UTType] = [.data]
+        if let gba = UTType(filenameExtension: "gba") { types.insert(gba, at: 0) }
+        panel.allowedContentTypes = types
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        open(url)
+    }
+
+    @objc func openRecent(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        open(URL(fileURLWithPath: path))
+    }
+
+    @objc func clearRecent(_ sender: Any?) { Settings.recentROMs = [] }
+
+    @objc func closeROM(_ sender: Any?) {
+        guard let s = session else { return }
+        s.stop()
+        session = nil
+        fastForwardToggled = false
+        windowController.show(session: nil)
+    }
+
+    // MARK: Emulation menu
+
+    @objc func togglePause(_ sender: Any?) {
+        guard let s = session else { return }
+        s.paused.toggle()
+        windowController.showMessage(s.paused ? "Paused" : "Resumed")
+    }
+
+    @objc func resetGame(_ sender: Any?) { session?.reset() }
+
+    @objc func toggleFastForward(_ sender: Any?) {
+        fastForwardToggled.toggle()
+        updateFastForward()
+    }
+
+    private func updateFastForward() {
+        session?.fastForward = fastForwardToggled || fastForwardHeld
+    }
+
+    @objc func saveState(_ sender: Any?) { session?.saveState(slot: currentSlot) }
+    @objc func loadState(_ sender: Any?) { session?.loadState(slot: currentSlot) }
+
+    @objc func selectSlot(_ sender: NSMenuItem) {
+        currentSlot = sender.tag
+        windowController.showMessage("State slot \(currentSlot)")
+    }
+
+    // MARK: View menu
+
+    @objc func setScale(_ sender: NSMenuItem) { windowController.setScale(sender.tag) }
+
+    @objc func toggleSmoothing(_ sender: Any?) {
+        Settings.smoothing.toggle()
+        windowController.gameView.smoothing = Settings.smoothing
+    }
+
+    @objc func toggleIntegerScaling(_ sender: Any?) {
+        Settings.integerScaling.toggle()
+        windowController.gameView.integerScaling = Settings.integerScaling
+    }
+
+    // MARK: Settings
+
+    @objc func showPreferences(_ sender: Any?) {
+        if preferences == nil {
+            let p = PreferencesWindowController()
+            p.onChange = { [weak self] in
+                guard let self else { return }
+                input.reloadBindings()
+                audio.volume = Settings.volume
+                session?.fastForwardSpeed = Settings.fastForwardSpeed
+            }
+            preferences = p
+        }
+        preferences?.showWindow(nil)
+    }
+
+    // MARK: Menus
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(togglePause(_:)):
+            item.state = session?.paused == true ? .on : .off
+            return session != nil
+        case #selector(toggleFastForward(_:)):
+            item.state = fastForwardToggled ? .on : .off
+            return session != nil
+        case #selector(resetGame(_:)), #selector(saveState(_:)), #selector(closeROM(_:)):
+            return session != nil
+        case #selector(loadState(_:)):
+            return session?.hasState(slot: currentSlot) == true
+        case #selector(selectSlot(_:)):
+            item.state = item.tag == currentSlot ? .on : .off
+            return true
+        case #selector(toggleSmoothing(_:)):
+            item.state = Settings.smoothing ? .on : .off
+            return true
+        case #selector(toggleIntegerScaling(_:)):
+            item.state = Settings.integerScaling ? .on : .off
+            return true
+        default:
+            return true
+        }
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === recentMenu else { return }
+        menu.removeAllItems()
+        let recent = Settings.recentROMs.filter { FileManager.default.fileExists(atPath: $0) }
+        for path in recent {
+            let item = NSMenuItem(title: (path as NSString).lastPathComponent, action: #selector(openRecent(_:)), keyEquivalent: "")
+            item.representedObject = path
+            item.toolTip = path
+            item.target = self
+            menu.addItem(item)
+        }
+        if !recent.isEmpty { menu.addItem(.separator()) }
+        let clear = NSMenuItem(title: "Clear Menu", action: recent.isEmpty ? nil : #selector(clearRecent(_:)), keyEquivalent: "")
+        clear.target = self
+        menu.addItem(clear)
+    }
+
+    private func item(_ title: String, _ action: Selector?, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command, tag: Int = 0) -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        i.keyEquivalentModifierMask = mods
+        i.tag = tag
+        return i
+    }
+
+    private func buildMenu() -> NSMenu {
+        let main = NSMenu()
+
+        let app = NSMenu()
+        app.addItem(item("About SwiftAdvance", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        app.addItem(.separator())
+        app.addItem(item("Settings…", #selector(showPreferences(_:)), ","))
+        app.addItem(.separator())
+        app.addItem(item("Hide SwiftAdvance", #selector(NSApplication.hide(_:)), "h"))
+        app.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
+        app.addItem(item("Show All", #selector(NSApplication.unhideAllApplications(_:))))
+        app.addItem(.separator())
+        app.addItem(item("Quit SwiftAdvance", #selector(NSApplication.terminate(_:)), "q"))
+
+        let file = NSMenu(title: "File")
+        file.addItem(item("Open ROM…", #selector(openDocument(_:)), "o"))
+        let recentItem = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
+        recentMenu.delegate = self
+        recentItem.submenu = recentMenu
+        file.addItem(recentItem)
+        file.addItem(.separator())
+        file.addItem(item("Close ROM", #selector(closeROM(_:)), "w", [.command, .shift]))
+        file.addItem(item("Close Window", #selector(NSWindow.performClose(_:)), "w"))
+
+        let emu = NSMenu(title: "Emulation")
+        emu.addItem(item("Pause", #selector(togglePause(_:)), "p"))
+        emu.addItem(item("Reset", #selector(resetGame(_:)), "r"))
+        emu.addItem(item("Fast-Forward", #selector(toggleFastForward(_:)), "f"))
+        emu.addItem(.separator())
+        emu.addItem(item("Save State", #selector(saveState(_:)), "s"))
+        emu.addItem(item("Load State", #selector(loadState(_:)), "l"))
+        let slots = NSMenu(title: "State Slot")
+        for n in 1...9 {
+            slots.addItem(item("Slot \(n)", #selector(selectSlot(_:)), "\(n)", [.command, .option], tag: n))
+        }
+        let slotItem = NSMenuItem(title: "State Slot", action: nil, keyEquivalent: "")
+        slotItem.submenu = slots
+        emu.addItem(slotItem)
+
+        let view = NSMenu(title: "View")
+        for n in 1...6 { view.addItem(item("\(n)×", #selector(setScale(_:)), "\(n)", tag: n)) }
+        view.addItem(.separator())
+        view.addItem(item("Integer Scaling", #selector(toggleIntegerScaling(_:))))
+        view.addItem(item("Smooth Scaling", #selector(toggleSmoothing(_:))))
+        view.addItem(.separator())
+        view.addItem(item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]))
+
+        let window = NSMenu(title: "Window")
+        window.addItem(item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"))
+        window.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
+        NSApp.windowsMenu = window
+
+        for (title, menu) in [("SwiftAdvance", app), ("File", file), ("Emulation", emu), ("View", view), ("Window", window)] {
+            let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            top.submenu = menu
+            main.addItem(top)
+        }
+        return main
+    }
+}
