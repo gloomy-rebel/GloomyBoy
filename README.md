@@ -4,13 +4,15 @@
 
 # SwiftAdvance
 
-**A Game Boy Advance emulator for macOS, written in pure Swift.**
+**A Game Boy Advance emulator for macOS, written in pure Swift.**<br>
+Play with your keyboard or a Bluetooth controller.
 
 AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white)
 ![Metal](https://img.shields.io/badge/rendering-Metal-8A8A8A)
+![Controllers](https://img.shields.io/badge/controllers-Xbox%20%C2%B7%20PlayStation%20%C2%B7%20MFi-107C10?logo=xbox&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2EA44F)
 ![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757)
 
@@ -25,6 +27,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 ## Highlights
 
 - 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
+- 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
 - 🧪 **Tested.** 45 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
@@ -41,8 +44,9 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Saves** | SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM and written to disk automatically |
 | **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port (Pokémon Ruby, Sapphire and Emerald), following the Mac's clock |
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
+| **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad and left stick, triggers as buttons, and every control remappable by pressing the button you want |
 | **Cheats** | CodeBreaker and GameShark v1/v2 codes, including conditional, keypad, slide and ROM-patch codes; managed per game in a Cheats window |
-| **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys, and game controllers (Xbox, PlayStation, MFi) with remappable buttons |
+| **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
 
 ## Getting started
 
@@ -60,26 +64,53 @@ The window takes its title from the ROM's file name.
 > No games or BIOS files are included. Use games and BIOS dumps you own.
 > A BIOS dump is optional; choose one in **Settings**.
 
+## 🎮 Game controllers
+
+Play with a controller instead of the keyboard. Any controller macOS supports works: Xbox Wireless,
+PlayStation DualShock 4 and DualSense, and MFi controllers.
+
+### Connect an Xbox controller
+
+1. Turn the controller on, then hold the **pair** button on its top edge until the Xbox logo
+   flashes fast.
+2. On your Mac, choose it in **System Settings › Bluetooth**.
+3. Open a game and play. **SwiftAdvance › Settings** shows the controller as connected.
+
+### Default layout
+
+| GBA | Xbox controller |
+| --- | --- |
+| A / B | **B** / **A** |
+| L / R | **LB** / **RB** |
+| Start / Select | **Menu** (☰) / **View** (⧉) |
+| D-pad | D-pad or left stick |
+| Fast-forward (hold) | **RT** |
+
+The buttons follow the GBA's layout: the right face button is A and the bottom one is B, as
+on the real console. Other controllers use the same positions.
+
+### Remap any button
+
+Open **Settings**, click a control in the **Controller** column, and press the button you
+want: a face button, shoulder, trigger, D-pad direction or stick direction. Press
+<kbd>Esc</kbd> to cancel. Each input does one thing, so binding it takes it from wherever it
+was used before. **Left stick also moves** keeps the stick working as a D-pad whatever the
+directions are bound to, and **Restore Default Controller Buttons** brings back the layout above.
+
+> [!NOTE]
+> Controllers work while SwiftAdvance is the active app. The Xbox button is reserved by macOS.
+
 ## Controls
 
-| GBA | Keyboard | Controller |
+| GBA | Keyboard | Xbox controller |
 | --- | --- | --- |
-| A / B | <kbd>X</kbd> / <kbd>Z</kbd> | right / bottom face button (Xbox B / A) |
-| L / R | <kbd>A</kbd> / <kbd>S</kbd> | shoulders |
-| Start / Select | <kbd>Return</kbd> / <kbd>Delete</kbd> | Menu / View (Options) |
+| A / B | <kbd>X</kbd> / <kbd>Z</kbd> | B / A |
+| L / R | <kbd>A</kbd> / <kbd>S</kbd> | LB / RB |
+| Start / Select | <kbd>Return</kbd> / <kbd>Delete</kbd> | Menu / View |
 | D-pad | arrow keys | D-pad or left stick |
-| Fast-forward (hold) | <kbd>Tab</kbd> | right trigger |
+| Fast-forward (hold) | <kbd>Tab</kbd> | RT |
 
-Keys and controller buttons can be changed in **Settings**. To change a controller button,
-click it in the Controller column, then press the button, D-pad direction, stick direction or
-trigger to use. An input can only control one thing: binding it takes it from where it was
-used before. Press <kbd>Esc</kbd> to cancel. "Left stick also moves" keeps the stick working as
-a D-pad, whatever the directions are bound to.
-
-> [!TIP]
-> **Pairing an Xbox controller:** turn it on, hold the pair button on top until the Xbox logo
-> flashes fast, then choose it in **System Settings › Bluetooth**. Settings in SwiftAdvance
-> shows when it is connected. Controllers work while SwiftAdvance is the active app.
+Keys can be changed in **Settings**; for controllers, see [Game controllers](#-game-controllers).
 
 | Action | Shortcut |
 | --- | --- |
