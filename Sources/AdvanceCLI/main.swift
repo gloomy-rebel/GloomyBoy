@@ -14,8 +14,8 @@ struct Options {
     var hash = false
     var regs = false
     var bootLogo = false
-    var buttons: GBAButtons = []
-    var buttonsFrom = 0
+    /// Buttons held over frame ranges; ranges may overlap.
+    var presses: [(buttons: GBAButtons, frames: Range<Int>)] = []
 }
 
 func usage() -> Never {
@@ -28,7 +28,8 @@ func usage() -> Never {
       --bench           report emulation speed
       --bios FILE       use a BIOS dump instead of the built-in BIOS
       --boot-logo       with --bios, run the BIOS intro
-      --press KEYS@F    hold buttons from frame F, e.g. start,a@120
+      --press KEYS@F[+N]  hold buttons from frame F (for N frames, or to the end),
+                          e.g. start,a@120 or down@60+2; may be repeated
     """)
     exit(2)
 }
@@ -48,11 +49,15 @@ func parse() -> Options {
         case "--press":
             let spec = args.popFirst() ?? { usage() }()
             let parts = spec.split(separator: "@")
+            var buttons: GBAButtons = []
             for name in parts[0].split(separator: ",") {
                 guard let b = GBAButtons.all.first(where: { $0.name.lowercased() == name.lowercased() }) else { usage() }
-                o.buttons.insert(b.button)
+                buttons.insert(b.button)
             }
-            o.buttonsFrom = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+            let timing = parts.count > 1 ? parts[1].split(separator: "+") : []
+            let from = timing.first.map { Int($0) ?? { usage() }() } ?? 0
+            let length = timing.count > 1 ? Int(timing[1]) ?? { usage() }() : Int.max - from
+            o.presses.append((buttons, from..<(from + length)))
         case "-h", "--help": usage()
         default:
             if a.hasPrefix("-") || o.rom != nil { usage() }
@@ -96,7 +101,9 @@ do {
 
     let start = DispatchTime.now()
     for frame in 0..<options.frames {
-        gba.setButtons(frame >= options.buttonsFrom ? options.buttons : [])
+        gba.setButtons(options.presses.reduce(into: GBAButtons()) { held, p in
+            if p.frames.contains(frame) { held.formUnion(p.buttons) }
+        })
         gba.runFrame()
         _ = gba.audio.pop(left: scratchL, right: scratchR, count: 4096)
     }
