@@ -255,6 +255,11 @@ final class Bus {
         case 0x05: palette.storeBytes(of: v, toByteOffset: Int(a & 0x3FC), as: UInt32.self)
         case 0x06: vram.storeBytes(of: v, toByteOffset: vramOffset(a), as: UInt32.self)
         case 0x07: oam.storeBytes(of: v, toByteOffset: Int(a & 0x3FC), as: UInt32.self)
+        case 0x08:
+            if let g = cart.gpio, GPIO.isRegister(a) {
+                g.write(a, UInt16(truncatingIfNeeded: v))
+                if GPIO.isRegister(a + 2) { g.write(a + 2, UInt16(truncatingIfNeeded: v >> 16)) }
+            }
         case 0x0D: if cart.isEEPROM(a), let e = cart.eeprom { e.writeBit(UInt16(truncatingIfNeeded: v)) }
         case 0x0E, 0x0F: backupWrite(a, UInt8(truncatingIfNeeded: v >> ((a & 3) * 8)))
         default: break
@@ -269,6 +274,7 @@ final class Bus {
         case 0x05: palette.storeBytes(of: v, toByteOffset: Int(a & 0x3FE), as: UInt16.self)
         case 0x06: vram.storeBytes(of: v, toByteOffset: vramOffset(a), as: UInt16.self)
         case 0x07: oam.storeBytes(of: v, toByteOffset: Int(a & 0x3FE), as: UInt16.self)
+        case 0x08: if let g = cart.gpio, GPIO.isRegister(a) { g.write(a, v) }
         case 0x0D: if cart.isEEPROM(a), let e = cart.eeprom { e.writeBit(v) }
         case 0x0E, 0x0F: backupWrite(a, UInt8(truncatingIfNeeded: v >> ((a & 1) * 8)))
         default: break
@@ -288,6 +294,7 @@ final class Bus {
             let o = vramOffset(a)
             let objStart = ppu.bitmapMode ? 0x14000 : 0x10000
             if o < objStart { vram.storeBytes(of: UInt16(v) &* 0x0101, toByteOffset: o & ~1, as: UInt16.self) }
+        case 0x08: if let g = cart.gpio, GPIO.isRegister(a) { g.write8(a, v) }
         case 0x0E, 0x0F: backupWrite(a, v)
         default: break // OAM ignores byte writes; ROM is read-only
         }

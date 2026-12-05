@@ -126,6 +126,14 @@ public final class GBA {
         return (regs, cpu.cpsr, irq.halted)
     }
 
+    /// Reads a halfword without timing or side effects on the CPU, for debugging tools
+    /// (I/O registers, palette, VRAM, OAM, RAM).
+    public func debugRead16(_ address: UInt32) -> UInt16 {
+        // I/O: the raw last-written value, including write-only registers.
+        if address >> 24 == 0x04 && address & 0xFFFFFF < 0x400 { return bus.io16(Int(address & 0x3FE)) }
+        return bus.load16(address & ~1)
+    }
+
     /// When true, audio is not queued (for fast-forward).
     public var audioMuted: Bool {
         get { apu.muted }
@@ -135,7 +143,7 @@ public final class GBA {
     // MARK: - Save states
 
     private static let stateMagic: UInt32 = 0x5644_4153 // "SADV"
-    public static let stateVersion: UInt32 = 2
+    public static let stateVersion: UInt32 = 3
 
     public func saveState() -> [UInt8] {
         let w = StateWriter()
@@ -156,6 +164,8 @@ public final class GBA {
         cartridge.backup?.saveState(w)
         w.write(hle != nil)
         hle?.save(w)
+        w.write(cartridge.gpio != nil)
+        cartridge.gpio?.save(w)
         return w.data
     }
 
@@ -191,5 +201,6 @@ public final class GBA {
         try timers.load(r)
         if try r.readBool() { try cartridge.backup?.loadState(r) }
         if try r.readBool() { try hle?.load(r) }
+        if try r.readBool() { try cartridge.gpio?.load(r) }
     }
 }

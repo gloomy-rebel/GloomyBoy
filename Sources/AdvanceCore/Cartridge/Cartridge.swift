@@ -24,6 +24,8 @@ public final class Cartridge {
     public let backupType: BackupType
     public let backup: BackupMemory?
     let eeprom: EEPROM?
+    /// GPIO port with a real-time clock, for games that have one.
+    public let gpio: GPIO?
     /// CRC32 of the ROM, used to match save states to games.
     public let checksum: UInt32
 
@@ -62,6 +64,16 @@ public final class Cartridge {
         case .eeprom:
             let e = EEPROM()
             backup = e; eeprom = e
+        }
+        gpio = Cartridge.contains(data, "SIIRTC_V") ? GPIO(rom: rom, rtc: RTC()) : nil
+    }
+
+    static func contains(_ data: [UInt8], _ marker: String) -> Bool {
+        let needle = Array(marker.utf8)
+        return data.withUnsafeBytes { hay in
+            needle.withUnsafeBytes { n in
+                memmem(hay.baseAddress, hay.count, n.baseAddress, n.count) != nil
+            }
         }
     }
 

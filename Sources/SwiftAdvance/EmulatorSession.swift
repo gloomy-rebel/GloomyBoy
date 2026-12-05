@@ -61,7 +61,15 @@ final class EmulatorSession: @unchecked Sendable {
         if let backup = cart.backup, let data = try? Data(contentsOf: saveURL) {
             backup.load([UInt8](data))
         }
+        // The clock's mode and the time a game set live next to the save, as on a real cartridge.
+        if let rtc = cart.gpio?.rtc, let data = try? Data(contentsOf: rtcURL) {
+            rtc.loadPersistentData([UInt8](data))
+        }
+        lastRTCData = cart.gpio?.rtc.persistentData
     }
+
+    private var rtcURL: URL { saveURL.deletingPathExtension().appendingPathExtension("rtc") }
+    private var lastRTCData: [UInt8]?
 
     // MARK: - Controls (any thread)
 
@@ -211,6 +219,13 @@ final class EmulatorSession: @unchecked Sendable {
 
     /// Writes the save file if the game changed it. Called on the emulation thread or after it stops.
     private func writeSave(sync: Bool) {
+        if let rtc = gba.cartridge.gpio?.rtc, rtc.persistentData != lastRTCData {
+            let data = rtc.persistentData
+            lastRTCData = data
+            let url = rtcURL
+            let write = { try? Data(data).write(to: url, options: .atomic) }
+            if sync { _ = ioQueue.sync(execute: write) } else { ioQueue.async { _ = write() } }
+        }
         guard let backup = gba.cartridge.backup, backup.dirty else { return }
         backup.dirty = false
         let data = Data(backup.saveData)
