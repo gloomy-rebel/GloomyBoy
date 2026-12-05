@@ -1,0 +1,103 @@
+# SwiftAdvance
+
+A Game Boy Advance emulator for macOS, written in Swift with only Apple frameworks:
+AppKit, Metal, AVFoundation and GameController. It uses no third-party libraries.
+
+## Features
+
+- **CPU:** ARM7TDMI interpreter covering the full ARM and Thumb instruction sets, banked
+  registers and exceptions, with approximate wait-state timing.
+- **Video:** all six display modes, tiled, affine and bitmap backgrounds, regular and affine
+  sprites, semi-transparent sprites, sprite windows, windows 0 and 1, alpha blending,
+  brightness effects and mosaic.
+- **Audio:** the four legacy sound channels plus Direct Sound A/B, fed by timers and DMA,
+  mixed at 32768 Hz.
+- **System:** four DMA channels (including sound FIFO and EEPROM transfers), four timers with
+  cascade, interrupts and the keypad interrupt.
+- **Saves:** SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM. Saves
+  are written to disk automatically.
+- **BIOS:** a built-in high-level BIOS replaces the software interrupts, including
+  decompression, CpuSet, affine setup, division and square root, ArcTan, IntrWait and Halt.
+  You can also supply your own 16 KB BIOS dump in Settings and optionally watch its intro.
+- **App:** save states (9 slots), fast-forward (hold Tab or the right trigger, or toggle with
+  ⌘F), 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent
+  ROMs, rebindable keys and automatic game-controller support.
+
+No ROMs or BIOS files are included. Use games and BIOS dumps you own.
+
+## Building
+
+Requires Xcode 16 or later (Swift 6 toolchain) and macOS 15 or later.
+
+```bash
+./scripts/build-app.sh          # builds SwiftAdvance.app in the project root
+swift test                      # unit tests (use Xcode's clang to assemble test programs)
+swift build -c release --product advance-cli
+```
+
+## Default controls
+
+| GBA | Key | Controller |
+| --- | --- | --- |
+| A / B | X / Z | right / bottom face button |
+| L / R | A / S | shoulders |
+| Start / Select | Return / Delete | Menu / Options |
+| D-pad | arrow keys | D-pad or left stick |
+| Fast-forward (hold) | Tab | right trigger |
+
+Save State ⌘S · Load State ⌘L · State slot ⌥⌘1–9 · Pause ⌘P · Reset ⌘R · Window size ⌘1–6
+
+## Files
+
+- Battery saves: `~/Library/Application Support/SwiftAdvance/Saves/<rom name>.sav` (raw,
+  compatible with other emulators)
+- Save states: `~/Library/Application Support/SwiftAdvance/States/<rom name>.ss1`–`.ss9`
+
+## Layout
+
+```
+Sources/AdvanceCore     emulator library (no UI)
+  CPU/                  ARM7TDMI: core state, ARM and Thumb instruction sets
+  Memory/Bus.swift      memory map, I/O dispatch, wait states
+  Video/PPU.swift       timing and scanline renderer
+  Audio/                PSG channels, FIFOs, mixer, lock-free audio ring buffer
+  System/               scheduler, DMA, timers, interrupts, keypad, save-state I/O
+  Cartridge/            ROM loading, save-type detection, SRAM/Flash/EEPROM
+  BIOS/                 high-level BIOS and BIOS image loading
+  GBA.swift             top level: frame loop, save states
+Sources/SwiftAdvance    AppKit app: window, Metal view, audio, input, settings
+Sources/AdvanceCLI      headless runner: advance-cli rom.gba --frames N --png out.png --bench
+Tests/                  XCTest suites and assembly test ROMs (Tests/roms/*.s)
+scripts/                app bundling and ROM assembly helpers
+```
+
+The core runs on an event scheduler: the CPU executes until the next video, timer or audio
+event instead of ticking every component every cycle. With the heaviest rendering stress ROM
+it runs at about 10× real time on an M3 Pro.
+
+## Testing
+
+`swift test` runs 24 tests. They assemble small ARM/Thumb programs with Xcode's clang
+(armv4t) and check CPU semantics, interrupts, timers, DMA, BIOS calls, save memory, save
+states, rendering and audio.
+
+`scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
+`Tests/roms/demo.s` is an interactive demo with a movable square and a beep on A.
+
+Public test-ROM suites (jsmolka's gba-tests, armwrestler, the mGBA suite) have not been run
+yet. Track the results here once they are:
+
+| Suite | Result |
+| --- | --- |
+| gba-tests: arm / thumb / memory / bios / ppu / save | not run |
+| armwrestler | not run |
+| mGBA suite | not run |
+
+## Known limitations
+
+- Cartridge real-time clock (used by some Pokémon games) and other GPIO hardware (rumble,
+  solar and tilt sensors) are not emulated.
+- The prefetch buffer and DMA timing are approximate. Timing-sensitive test ROMs may fail.
+- The BIOS sound-driver calls (SWI 0x1A–0x1E, 0x20–0x2A) are ignored in high-level mode;
+  games that rely on them need a BIOS dump.
+- Link cable and serial I/O are not emulated.
