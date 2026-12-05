@@ -148,9 +148,6 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
         menu.addItem(menuItem(running && paused ? "Resume" : "Pause", #selector(pauseSelected(_:)), enabled: running))
         menu.addItem(menuItem("Stop", #selector(stopSelected(_:)), enabled: running))
         menu.addItem(.separator())
-        let original = FileManager.default.fileExists(atPath: game.originalPath)
-        menu.addItem(menuItem("Show Original in Finder", #selector(showOriginal(_:)), enabled: original))
-        menu.addItem(.separator())
         menu.addItem(menuItem("Delete from Library…", #selector(deleteSelected(_:))))
     }
 
@@ -164,11 +161,6 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
     @objc private func openSelected(_ sender: Any?) { selectedGame.map { onPlay?($0) } }
     @objc private func pauseSelected(_ sender: Any?) { onTogglePause?() }
     @objc private func stopSelected(_ sender: Any?) { onStop?() }
-
-    @objc private func showOriginal(_ sender: Any?) {
-        guard let game = selectedGame else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: game.originalPath)])
-    }
 
     @objc private func deleteSelected(_ sender: Any?) {
         guard let game = selectedGame, let window else { return }

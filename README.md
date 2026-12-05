@@ -149,8 +149,7 @@ that is running is marked **Playing** or **Paused**.
 - **Covers are cached.** Each cover is downloaded once and kept, even when you delete the game,
   so adding it again shows the cover straight away.
 - **Context menu.** Right-click a game to **Open** it, **Pause** or **Resume** it, **Stop**
-  it, **Show Original in Finder**, or **Delete from Library…**. Deleting removes only
-  SwiftAdvance's copy. Your original file, your saves and the cover are kept.
+  it, or **Delete from Library…**. Deleting removes only SwiftAdvance's copy. Your original file, your saves and the cover are kept.
 
 Downloads are checked before use: covers must decode as images and are stored as PNG, and the
 database is opened read-only and read as text.
