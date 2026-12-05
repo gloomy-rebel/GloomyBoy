@@ -79,6 +79,27 @@ public final class Cartridge {
 
     deinit { rom.deallocate() }
 
+    /// Original halfwords under cheat ROM patches, by offset.
+    private var patchedHalfwords: [Int: UInt16] = [:]
+
+    /// Replaces the halfword at a ROM address (cheat ROM patches); undone by `restoreROMPatches`.
+    func patchROM16(_ address: UInt32, _ value: UInt16) {
+        let offset = Int(address & 0x01FF_FFFE)
+        if patchedHalfwords[offset] == nil {
+            patchedHalfwords[offset] = UInt16(rom[offset]) | UInt16(rom[offset + 1]) << 8
+        }
+        rom[offset] = UInt8(truncatingIfNeeded: value)
+        rom[offset + 1] = UInt8(truncatingIfNeeded: value >> 8)
+    }
+
+    func restoreROMPatches() {
+        for (offset, original) in patchedHalfwords {
+            rom[offset] = UInt8(truncatingIfNeeded: original)
+            rom[offset + 1] = UInt8(truncatingIfNeeded: original >> 8)
+        }
+        patchedHalfwords.removeAll()
+    }
+
     /// Whether `addr` (0x0Dxxxxxx) maps to the EEPROM rather than ROM.
     @inline(__always)
     func isEEPROM(_ addr: UInt32) -> Bool {

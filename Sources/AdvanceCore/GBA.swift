@@ -90,6 +90,10 @@ public final class GBA {
     /// Runs until the start of the next vertical blank (one video frame).
     public func runFrame() {
         ppu.frameReady = false
+        if !cheats.isEmpty {
+            let pressed = ~keypad.keyinput & 0x03FF
+            for cheat in cheats { cheat.apply(bus, pressed: pressed) }
+        }
         let cpu = self.cpu, irq = self.irq, scheduler = self.scheduler
         while !ppu.frameReady {
             if irq.halted {
@@ -160,6 +164,15 @@ public final class GBA {
     }
 
     /// Layers to hide when rendering, for debugging: 0-3 for BG0-BG3, 4 for sprites.
+    /// Active cheats. Their memory writes happen at the start of every frame (the start of
+    /// VBlank); ROM patches stay in place until the cheat is removed. Not part of save states.
+    public var cheats: [CheatCode] = [] {
+        didSet {
+            cartridge.restoreROMPatches()
+            for patch in cheats.flatMap(\.romPatches) { cartridge.patchROM16(patch.address, patch.value) }
+        }
+    }
+
     public var hiddenLayers: Set<Int> = [] {
         didSet { ppu.debugLayerMask = ~hiddenLayers.reduce(UInt16(0)) { $0 | 0x100 << UInt16($1) } }
     }
