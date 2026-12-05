@@ -31,6 +31,8 @@ final class CPU {
 
     /// Set when the PC was written this instruction (pipeline refilled).
     var flushed = false
+    /// Prefetched opcodes: [0] decodes next, [1] was fetched from r15 - 4 (ARM) or r15 - 2 (Thumb).
+    var pipeline: (UInt32, UInt32) = (0, 0)
 
     init(bus: Bus, scheduler: Scheduler) {
         self.bus = bus
@@ -118,12 +120,12 @@ final class CPU {
     func writePC(_ value: UInt32) {
         if thumb {
             let target = value & ~1
+            pipeline = (UInt32(bus.fetch16(target)), UInt32(bus.fetch16(target &+ 2)))
             r[15] = target &+ 4
-            bus.chargeBranch(target, thumb: true)
         } else {
             let target = value & ~3
+            pipeline = (bus.fetch32(target), bus.fetch32(target &+ 4))
             r[15] = target &+ 8
-            bus.chargeBranch(target, thumb: false)
         }
         flushed = true
     }
@@ -137,18 +139,22 @@ final class CPU {
     /// Starts execution at `address` in the given state with an empty pipeline.
     func jump(to address: UInt32, thumb t: Bool) {
         thumb = t
-        r[15] = t ? (address & ~1) &+ 4 : (address & ~3) &+ 8
+        writePC(address)
         flushed = false
     }
 
+    /// Executes one instruction. Like the hardware's three-stage pipeline, the instruction at
+    /// r15 is fetched before the current one executes, so self-modifying code sees old opcodes.
     @inline(__always)
     func step() {
         if thumb {
-            let op = bus.fetch16(r[15] &- 4)
+            let op = UInt16(truncatingIfNeeded: pipeline.0)
+            pipeline = (pipeline.1, UInt32(bus.fetch16(r[15])))
             executeThumb(op)
             if flushed { flushed = false } else { r[15] &+= 2 }
         } else {
-            let op = bus.fetch32(r[15] &- 8)
+            let op = pipeline.0
+            pipeline = (pipeline.1, bus.fetch32(r[15]))
             let cond = op >> 28
             if cond == 0xE || conditionPassed(cond) { executeARM(op) }
             if flushed { flushed = false } else { r[15] &+= 4 }
@@ -326,6 +332,7 @@ final class CPU {
         for i in 0..<16 { w.write(r[i]) }
         for a in [bankR13, bankR14, spsrBank, userHigh, fiqHigh] { for x in a { w.write(x) } }
         w.write(cpsr)
+        w.write(pipeline.0); w.write(pipeline.1)
     }
 
     func load(_ rd: StateReader) throws {
@@ -339,6 +346,7 @@ final class CPU {
         // Restore CPSR without banking: the registers above are already in place for its mode.
         mode = saved & 0x1F
         setCPSR(saved)
+        pipeline = (try rd.read(), try rd.read())
         flushed = false
     }
 }

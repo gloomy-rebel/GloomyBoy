@@ -35,6 +35,9 @@ final class HLEBios {
         words[0x134 / 4] = 0xE510_F004  // ldr pc, [r0, #-4]
         words[0x138 / 4] = 0xE8BD_500F  // ldmfd sp!, {r0-r3, r12, lr}
         words[0x13C / 4] = 0xE25E_F004  // subs pc, lr, #4
+        // Opcodes the real BIOS has at these addresses; they show through BIOS open-bus reads.
+        words[0x144 / 4] = 0xE55E_C002  // prefetched while returning from an IRQ
+        words[0x190 / 4] = 0xE3A0_2004  // prefetched while returning from a SWI
         // Reset: jump to the cartridge.
         words[0x150 / 4] = 0xE3A0_E302  // mov lr, #0x08000000
         words[0x154 / 4] = 0xE12F_FF1E  // bx lr
@@ -56,6 +59,8 @@ final class HLEBios {
     func handle(_ number: Int, cpu: CPU) -> Bool {
         let r = cpu.r
         scheduler.advance(20)
+        // The real SWI handler returns from 0x188, leaving its prefetch in the BIOS latch.
+        bus.biosLatch = 0xE3A0_2004
         switch number {
         case 0x00: softReset(cpu)
         case 0x01: registerRamReset(r[0])

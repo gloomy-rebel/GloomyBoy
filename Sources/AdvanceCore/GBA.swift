@@ -135,7 +135,7 @@ public final class GBA {
     // MARK: - Save states
 
     private static let stateMagic: UInt32 = 0x5644_4153 // "SADV"
-    public static let stateVersion: UInt32 = 1
+    public static let stateVersion: UInt32 = 2
 
     public func saveState() -> [UInt8] {
         let w = StateWriter()
