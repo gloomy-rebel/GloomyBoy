@@ -142,13 +142,17 @@ final class Bus {
 
     // MARK: - Timed data access (CPU and DMA)
 
+    // The save chip sits on an 8-bit bus: wider accesses use the exact (unaligned) address.
+
     @inline(__always) func read32(_ addr: UInt32) -> UInt32 {
         scheduler.advance(n32[region(addr)])
+        if addr >> 25 == 0x07 { return UInt32(backupRead(addr)) &* 0x0101_0101 }
         return load32(addr & ~3)
     }
 
     @inline(__always) func read16(_ addr: UInt32) -> UInt16 {
         scheduler.advance(n16[region(addr)])
+        if addr >> 25 == 0x07 { return UInt16(backupRead(addr)) &* 0x0101 }
         return load16(addr & ~1)
     }
 
@@ -159,11 +163,13 @@ final class Bus {
 
     @inline(__always) func write32(_ addr: UInt32, _ value: UInt32) {
         scheduler.advance(n32[region(addr)])
+        if addr >> 25 == 0x07 { backupWrite(addr, UInt8(truncatingIfNeeded: value >> ((addr & 3) * 8))); return }
         store32(addr & ~3, value)
     }
 
     @inline(__always) func write16(_ addr: UInt32, _ value: UInt16) {
         scheduler.advance(n16[region(addr)])
+        if addr >> 25 == 0x07 { backupWrite(addr, UInt8(truncatingIfNeeded: value >> ((addr & 1) * 8))); return }
         store16(addr & ~1, value)
     }
 
