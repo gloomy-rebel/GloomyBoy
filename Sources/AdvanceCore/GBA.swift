@@ -134,6 +134,11 @@ public final class GBA {
         return bus.load16(address & ~1)
     }
 
+    /// Layers to hide when rendering, for debugging: 0-3 for BG0-BG3, 4 for sprites.
+    public var hiddenLayers: Set<Int> = [] {
+        didSet { ppu.debugLayerMask = ~hiddenLayers.reduce(UInt16(0)) { $0 | 0x100 << UInt16($1) } }
+    }
+
     /// When true, audio is not queued (for fast-forward).
     public var audioMuted: Bool {
         get { apu.muted }

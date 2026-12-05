@@ -66,6 +66,8 @@ public final class PPU {
 
     @inline(__always) private func reg(_ o: Int) -> UInt16 { bus.io16(o) }
     var dispcnt: UInt16 { reg(0) }
+    /// DISPCNT bits 8-12 cleared here hide BG0-3 and OBJ, for debugging.
+    var debugLayerMask: UInt16 = 0xFFFF
     var bitmapMode: Bool { dispcnt & 7 >= 3 }
 
     func read16(_ o: Int) -> UInt16 {
@@ -181,7 +183,7 @@ public final class PPU {
 
     private func renderLine(_ y: Int) {
         let out = framebuffer + y * PPU.width
-        let control = dispcnt
+        let control = dispcnt & debugLayerMask
         if control & 0x80 != 0 {
             out.update(repeating: 0xFFFF_FFFF, count: PPU.width)
             return

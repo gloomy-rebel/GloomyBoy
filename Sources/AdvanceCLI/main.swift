@@ -25,6 +25,7 @@ struct Options {
     var dumpOAM = false
     var dumpIO = false
     var wav: URL?
+    var hide: Set<Int> = []
 }
 
 func usage() -> Never {
@@ -38,6 +39,7 @@ func usage() -> Never {
       --dump-oam          print the visible sprites at the end
       --dump-io           print the display, sound and interrupt registers at the end
       --wav FILE          write the audio output (32768 Hz stereo, 16-bit)
+      --hide LAYERS       do not draw these layers, e.g. bg0,obj (for debugging)
       --bench             report emulation speed
       --bios FILE         use a BIOS dump instead of the built-in BIOS
       --boot-logo         with --bios, run the BIOS intro
@@ -113,6 +115,11 @@ func parse() -> Options {
         case "--dump-oam": o.dumpOAM = true
         case "--dump-io": o.dumpIO = true
         case "--wav": o.wav = URL(fileURLWithPath: value())
+        case "--hide":
+            for name in value().split(separator: ",") {
+                let layers = ["bg0": 0, "bg1": 1, "bg2": 2, "bg3": 3, "obj": 4]
+                o.hide.insert(layers[name.lowercased()] ?? { fail("unknown layer \(name)") }())
+            }
         case "--bench": o.bench = true
         case "--boot-logo": o.bootLogo = true
         case "--press":
@@ -193,6 +200,10 @@ func dumpOAM(_ gba: GBA) {
         let (w, h) = shape < 3 ? sizes[shape][a1 >> 14] : (0, 0)
         var x = a1 & 0x1FF
         if x >= 256 { x -= 512 }
+        let scale = affine && a0 & 0x200 != 0 ? 2 : 1
+        let y = a0 & 0xFF
+        let onScreen = x + w * scale > 0 && x < 240 && (y < 160 || y + h * scale > 256)
+        if !onScreen { continue }
         var line = "obj \(String(format: "%3d", i))  x \(String(format: "%4d", x)) y \(String(format: "%3d", a0 & 0xFF))"
         line += "  \(w)x\(h)  \(modes[(a0 >> 10) & 3])  prio \((a2 >> 10) & 3)  tile \(a2 & 0x3FF)  pal \(a2 >> 12)"
         if affine { line += "  affine \((a1 >> 9) & 0x1F)\(a0 & 0x200 != 0 ? " double" : "")" }
@@ -235,6 +246,7 @@ do {
     if let url = options.save, let backup = cart.backup, let data = try? Data(contentsOf: url) {
         backup.load([UInt8](data))
     }
+    gba.hiddenLayers = options.hide
     if let url = options.stateIn { try gba.loadState([UInt8](Data(contentsOf: url))) }
     if let start = options.rtc, let rtc = cart.gpio?.rtc {
         let firstFrame = gba.frameCount
