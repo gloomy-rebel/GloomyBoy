@@ -248,6 +248,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         file.addItem(item("Close ROM", #selector(closeROM(_:)), "w", [.command, .shift]))
         file.addItem(item("Close Window", #selector(NSWindow.performClose(_:)), "w"))
 
+        // Text fields get cut, copy, paste, select all and undo only through these items.
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(item("Undo", Selector(("undo:")), "z"))
+        edit.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
+        edit.addItem(.separator())
+        edit.addItem(item("Cut", #selector(NSText.cut(_:)), "x"))
+        edit.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
+        edit.addItem(item("Paste", #selector(NSText.paste(_:)), "v"))
+        edit.addItem(item("Delete", #selector(NSText.delete(_:))))
+        edit.addItem(.separator())
+        edit.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
+
         let emu = NSMenu(title: "Emulation")
         emu.addItem(item("Pause", #selector(togglePause(_:)), "p"))
         emu.addItem(item("Reset", #selector(resetGame(_:)), "r"))
@@ -278,7 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         window.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
         NSApp.windowsMenu = window
 
-        for (title, menu) in [("SwiftAdvance", app), ("File", file), ("Emulation", emu), ("View", view), ("Window", window)] {
+        for (title, menu) in [("SwiftAdvance", app), ("File", file), ("Edit", edit), ("Emulation", emu), ("View", view), ("Window", window)] {
             let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             top.submenu = menu
             main.addItem(top)
