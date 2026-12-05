@@ -43,6 +43,13 @@ final class CheatTests: XCTestCase {
         }.joined(separator: "\n")
     }
 
+    private func actionReplay(_ lines: [(UInt32, UInt32)]) -> String {
+        lines.map { op1, op2 in
+            let (a, b) = CheatCode.encryptActionReplay(op1, op2)
+            return String(format: "%08X %08X", a, b)
+        }.joined(separator: "\n")
+    }
+
     private func run(_ gba: GBA, _ codes: [String], frames: Int = 2) throws {
         gba.cheats = try codes.map(CheatCode.init)
         for _ in 0..<frames { gba.runFrame() }
@@ -129,7 +136,7 @@ final class CheatTests: XCTestCase {
     func testGameSharkEncryptionRoundTrip() {
         for (a, b) in [(UInt32(0x1200_0000), UInt32(0x0000_1234)), (0xDEAD_BEEF, 0x0123_4567), (0, 0)] {
             let (x, y) = CheatCode.encryptGameShark(a, b)
-            let line = CheatCode.decrypt(.init(number: 1, hex: "", words: [x, y]))
+            let line = CheatCode.decrypt(.init(number: 1, hex: "", words: [x, y]), key: CheatCode.gameSharkKey)
             XCTAssertEqual(line.words, [a, b])
         }
     }
@@ -186,5 +193,104 @@ final class CheatTests: XCTestCase {
             XCTAssertEqual($0 as? CheatError, .unsupported(line: 1, what: "Changing the GameShark encryption key (DEADFACE)"))
         }
         XCTAssertThrowsError(try CheatCode(gameShark([(0x8212_3456, 0x0000_0001)])))
+    }
+
+    // MARK: Action Replay MAX / GameShark v3
+
+    /// A published "infinite Rare Candy in the PC" code for Pokémon Emerald.
+    func testActionReplayRareCandyCode() throws {
+        let code = try CheatCode("BFF956FA 2F9EC50D")
+        XCTAssertEqual(code.format, .actionReplay)
+        XCTAssertEqual(code.ops, [.write16(0x0202_5EE0, 0x0044)], "item 0x44 (Rare Candy) into a PC item slot")
+    }
+
+    func testActionReplayEncryptionRoundTrip() {
+        for (a, b) in [(UInt32(0x0222_5EE0), UInt32(0x44)), (0xDEAD_BEEF, 0x0123_4567)] {
+            let (x, y) = CheatCode.encryptActionReplay(a, b)
+            XCTAssertEqual(CheatCode.decrypt(.init(number: 1, hex: "", words: [x, y]), key: CheatCode.actionReplayKey).words, [a, b])
+        }
+    }
+
+    func testActionReplayWrites() throws {
+        let gba = try makeIdleGBA()
+        gba.bus.store16(0x0200_0830, 10)
+        try run(gba, [actionReplay([
+            (0x0020_0800, 0x0000_02AB),                 // 8-bit 0xAB, three times
+            (0x0220_0810, 0x0001_BEEF),                 // 16-bit 0xBEEF, twice
+            (0x0420_0820, 0x1234_5678),                 // 32-bit
+            (0x8220_0830, 0x0000_0005),                 // 16-bit add
+            (0x0000_0000, 0x8220_0840),                 // 16-bit fill:
+            (0x0000_1000, 0x0103_0002),                 //   value 0x1000 +1, 3 times, every 4 bytes
+            (0xC700_0050, 0x0000_00C1),                 // I/O: BLDCNT
+        ])], frames: 1)
+        XCTAssertEqual((0..<4).map { gba.bus.load8(0x0200_0800 + $0) }, [0xAB, 0xAB, 0xAB, 0])
+        XCTAssertEqual([gba.bus.load16(0x0200_0810), gba.bus.load16(0x0200_0812), gba.bus.load16(0x0200_0814)], [0xBEEF, 0xBEEF, 0])
+        XCTAssertEqual(gba.bus.load32(0x0200_0820), 0x1234_5678)
+        XCTAssertEqual(gba.bus.load16(0x0200_0830), 15)
+        XCTAssertEqual([0x840, 0x844, 0x848, 0x84C].map { gba.bus.load16(0x0200_0000 + $0) }, [0x1000, 0x1001, 0x1002, 0])
+        XCTAssertEqual(gba.bus.load16(0x0400_0050), 0x00C1)
+    }
+
+    func testActionReplayConditions() throws {
+        let gba = try makeIdleGBA()
+        gba.bus.store16(0x0200_0900, 7)
+        gba.bus.store16(0x0200_0920, 0xFFFF)
+        try run(gba, [
+            actionReplay([(0x0A20_0900, 7), (0x0220_0902, 1)]),        // if == 7: next line
+            actionReplay([(0x5220_0900, 7), (0x0220_0904, 1), (0x0220_0906, 1), (0x0220_0908, 1)]), // if != 7: next two
+            actionReplay([(0xA220_0900, 5), (0x0220_090A, 1),          // block if 7 > 5
+                          (0, 0x6000_0000), (0x0220_090C, 1),          // else
+                          (0, 0x4000_0000), (0x0220_090E, 1)]),        // endif
+            actionReplay([(0x9A20_0900, 5), (0x0220_0910, 1),          // block if 7 < 5
+                          (0, 0x6000_0000), (0x0220_0912, 1),
+                          (0, 0x4000_0000), (0x0220_0914, 1)]),
+            actionReplay([(0x1A20_0920, 5), (0x0220_0922, 1)]),        // signed: -1 < 5
+            actionReplay([(0x2A20_0920, 5), (0x0220_0924, 1)]),        // unsigned: 0xFFFF < 5 is false
+        ], frames: 1)
+        func at(_ offset: UInt32) -> UInt16 { gba.bus.load16(0x0200_0900 + offset) }
+        XCTAssertEqual(at(0x02), 1, "equal")
+        XCTAssertEqual([at(0x04), at(0x06), at(0x08)], [0, 0, 1], "a false condition skips two lines")
+        XCTAssertEqual([at(0x0A), at(0x0C), at(0x0E)], [1, 0, 1], "true block skips the else part")
+        XCTAssertEqual([at(0x10), at(0x12), at(0x14)], [0, 1, 1], "false block runs the else part")
+        XCTAssertEqual([at(0x22), at(0x24)], [1, 0], "signed and unsigned less")
+    }
+
+    func testActionReplayROMPatchAndIgnoredLines() throws {
+        let gba = try makeIdleGBA()
+        let original = gba.bus.load16(0x0800_0100)
+        let code = try CheatCode(actionReplay([
+            (0xC400_0100, 0),                           // master code hook
+            (0x1234_5678, 0x001D_C0DE),                 // game ID
+            (0, 0x1800_0080), (0x0000_ABCD, 0),         // ROM patch at 0x08000000 + 0x80 * 2
+            (0x0220_0A00, 0x0000_0001),
+        ]))
+        XCTAssertEqual(code.format, .actionReplay)
+        gba.cheats = [code]
+        XCTAssertEqual(gba.bus.load16(0x0800_0100), 0xABCD)
+        gba.cheats = []
+        XCTAssertEqual(gba.bus.load16(0x0800_0100), original)
+    }
+
+    func testActionReplayUnsupportedCodes() {
+        let cases: [((UInt32, UInt32), String)] = [
+            ((0x4220_0900, 1), "An Action Replay pointer code"),
+            ((0xCA20_0900, 1), "An Action Replay condition that turns codes off"),
+            ((0, 0x0800_0000), "An Action Replay slowdown code"),
+            ((0, 0x1000_0000), "An Action Replay button code"),
+            ((0xDEAD_FACE, 0x1234), "Changing the Action Replay encryption key (DEADFACE)"),
+        ]
+        for (line, what) in cases {
+            XCTAssertThrowsError(try CheatCode(actionReplay([line, (0x0220_0A00, 1)])), what) {
+                XCTAssertEqual($0 as? CheatError, .unsupported(line: 1, what: what))
+            }
+        }
+    }
+
+    func testEncryptedFormatDetection() throws {
+        XCTAssertEqual(try CheatCode(gameShark([(0x1200_0602, 0xBEEF)])).format, .gameShark)
+        XCTAssertEqual(try CheatCode(actionReplay([(0x0220_0602, 0xBEEF)])).format, .actionReplay)
+        XCTAssertThrowsError(try CheatCode("12345678 9ABCDEF0")) {
+            XCTAssertEqual($0 as? CheatError, .undecodable(line: 1), "nonsense with both keys")
+        }
     }
 }
