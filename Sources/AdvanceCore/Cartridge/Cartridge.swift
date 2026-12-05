@@ -76,6 +76,8 @@ public final class Cartridge {
     private static func ascii(_ data: [UInt8], _ offset: Int, _ count: Int) -> String {
         guard data.count >= offset + count else { return "" }
         let bytes = data[offset..<offset + count].prefix { $0 != 0 }
+        // Homebrew often has no header; only accept printable ASCII.
+        guard bytes.allSatisfy({ (0x20...0x7E).contains($0) }) else { return "" }
         return String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
     }
 
