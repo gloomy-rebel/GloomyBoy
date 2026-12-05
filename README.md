@@ -1,64 +1,146 @@
+<div align="center">
+
+<img src="docs/images/icon.png" width="128" height="128" alt="SwiftAdvance icon">
+
 # SwiftAdvance
 
-A Game Boy Advance emulator for macOS, written in Swift with only Apple frameworks:
-AppKit, Metal, AVFoundation and GameController. It uses no third-party libraries.
+**A Game Boy Advance emulator for macOS, written in pure Swift.**
+
+AppKit · Metal · AVFoundation · GameController, and nothing else.
+
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![macOS 15+](https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white)
+![Metal](https://img.shields.io/badge/rendering-Metal-8A8A8A)
+![Dependencies](https://img.shields.io/badge/dependencies-none-2EA44F)
+![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757)
+
+<img src="docs/images/demo.png" width="720" alt="SwiftAdvance running the bundled demo ROM">
+
+<sub>The bundled demo ROM (<code>Tests/roms/demo.s</code>): move the square with the D-pad, press A for a beep.</sub>
+
+</div>
+
+---
+
+## Highlights
+
+- 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
+- 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
+- ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
+- 🧪 **Tested.** 35 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
+- 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
 
-- **CPU:** ARM7TDMI interpreter covering the full ARM and Thumb instruction sets, banked
-  registers and exceptions, with approximate wait-state timing.
-- **Video:** all six display modes, tiled, affine and bitmap backgrounds, regular and affine
-  sprites, semi-transparent sprites, sprite windows, windows 0 and 1, alpha blending,
-  brightness effects and mosaic.
-- **Audio:** the four legacy sound channels plus Direct Sound A/B, fed by timers and DMA,
-  mixed at 32768 Hz.
-- **System:** four DMA channels (including sound FIFO and EEPROM transfers), four timers with
-  cascade, interrupts and the keypad interrupt.
-- **Saves:** SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM. Saves
-  are written to disk automatically.
-- **Cartridge clock:** the Seiko S-3511 real-time clock on the GPIO port, used by Pokémon
-  Ruby, Sapphire and Emerald. It follows the Mac's clock; a time the game sets is kept as an
-  offset in `<rom name>.rtc` next to the save.
-- **BIOS:** a built-in high-level BIOS replaces the software interrupts, including
-  decompression, CpuSet, affine setup, division and square root, ArcTan, IntrWait and Halt,
-  and the BIOS sound driver (music players, sequencer, Direct Sound mixer with envelopes and
-  reverb, and the jump list games call into).
-  You can also supply your own 16 KB BIOS dump in Settings and optionally watch its intro.
-- **App:** save states (9 slots), fast-forward (hold Tab or the right trigger, or toggle with
-  ⌘F), 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent
-  ROMs, rebindable keys and automatic game-controller support.
+| Area | What's emulated |
+| --- | --- |
+| **CPU** | ARM7TDMI interpreter: full ARM and Thumb instruction sets, banked registers, exceptions, two-opcode prefetch pipeline and approximate wait-state timing |
+| **Video** | All six display modes; tiled, affine and bitmap backgrounds; regular and affine sprites; semi-transparent sprites; sprite windows; windows 0 and 1; alpha blending; brightness effects; mosaic |
+| **Audio** | The four legacy sound channels plus Direct Sound A/B, fed by timers and DMA, mixed at 32768 Hz |
+| **System** | Four DMA channels (including sound FIFO and EEPROM transfers), four timers with cascade, interrupts and the keypad interrupt |
+| **Saves** | SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM and written to disk automatically |
+| **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port (Pokémon Ruby, Sapphire and Emerald), following the Mac's clock |
+| **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
+| **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys and automatic game-controller support |
 
-No ROMs or BIOS files are included. Use games and BIOS dumps you own.
+## Getting started
 
-## Building
-
-Requires Xcode 16 or later (Swift 6 toolchain) and macOS 15 or later.
+**Requirements:** macOS 15 or later and Xcode 16 or later (Swift 6 toolchain).
 
 ```bash
-./scripts/build-app.sh          # builds SwiftAdvance.app in the project root
-swift test                      # unit tests (use Xcode's clang to assemble test programs)
-swift build -c release --product advance-cli
+./scripts/build-app.sh                              # builds SwiftAdvance.app in the project root
+open SwiftAdvance.app
 ```
 
-## Default controls
+Open a ROM with **File › Open ROM…** (<kbd>⌘</kbd><kbd>O</kbd>), by dragging it onto the window, or with `open -a SwiftAdvance.app game.gba`.
+The window takes its title from the ROM's file name.
 
-| GBA | Key | Controller |
+> [!NOTE]
+> No games or BIOS files are included. Use games and BIOS dumps you own.
+> A BIOS dump is optional; choose one in **Settings**.
+
+## Controls
+
+| GBA | Keyboard | Controller |
 | --- | --- | --- |
-| A / B | X / Z | right / bottom face button |
-| L / R | A / S | shoulders |
-| Start / Select | Return / Delete | Menu / Options |
+| A / B | <kbd>X</kbd> / <kbd>Z</kbd> | right / bottom face button |
+| L / R | <kbd>A</kbd> / <kbd>S</kbd> | shoulders |
+| Start / Select | <kbd>Return</kbd> / <kbd>Delete</kbd> | Menu / Options |
 | D-pad | arrow keys | D-pad or left stick |
-| Fast-forward (hold) | Tab | right trigger |
+| Fast-forward (hold) | <kbd>Tab</kbd> | right trigger |
 
-Save State ⌘S · Load State ⌘L · State slot ⌥⌘1–9 · Pause ⌘P · Reset ⌘R · Window size ⌘1–6
+Keys can be rebound in **Settings**.
+
+| Action | Shortcut |
+| --- | --- |
+| Save / load state | <kbd>⌘</kbd><kbd>S</kbd> / <kbd>⌘</kbd><kbd>L</kbd> |
+| State slot 1–9 | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>1</kbd>–<kbd>9</kbd> |
+| Pause / reset | <kbd>⌘</kbd><kbd>P</kbd> / <kbd>⌘</kbd><kbd>R</kbd> |
+| Toggle fast-forward | <kbd>⌘</kbd><kbd>F</kbd> |
+| Window size 1×–6× | <kbd>⌘</kbd><kbd>1</kbd>–<kbd>6</kbd> |
+| Full screen | <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd> |
 
 ## Files
 
-- Battery saves: `~/Library/Application Support/SwiftAdvance/Saves/<rom name>.sav` (raw,
-  compatible with other emulators)
-- Save states: `~/Library/Application Support/SwiftAdvance/States/<rom name>.ss1`–`.ss9`
+| What | Where |
+| --- | --- |
+| Battery saves | `~/Library/Application Support/SwiftAdvance/Saves/<rom name>.sav` (raw, compatible with other emulators) |
+| Clock settings | `<rom name>.rtc` next to the save; holds the offset of a time set in the game |
+| Save states | `~/Library/Application Support/SwiftAdvance/States/<rom name>.ss1`–`.ss9` |
 
-## Layout
+## Command-line runner
+
+`advance-cli` runs games headless, for testing, debugging and benchmarks.
+
+```bash
+swift build -c release --product advance-cli
+.build/release/advance-cli game.gba --frames 600 --png out.png --bench
+```
+
+<details>
+<summary><b>All options</b></summary>
+
+```text
+usage: advance-cli <rom.gba> [options]
+  --frames N          frames to run (default 60)
+  --png FILE          write the last frame as a PNG
+  --png-every N DIR   also write every Nth frame to DIR/frame-NNNNN.png
+  --hash              print a hash of the last frame
+  --regs              print CPU registers at the end
+  --dump-oam          print the visible sprites at the end
+  --dump-io           print the display, sound and interrupt registers at the end
+  --wav FILE          write the audio output (32768 Hz stereo, 16-bit)
+  --hide LAYERS       do not draw these layers, e.g. bg0,obj (for debugging)
+  --bench             report emulation speed
+  --bios FILE         use a BIOS dump instead of the built-in BIOS
+  --boot-logo         with --bios, run the BIOS intro
+  --press KEYS@F[+N]  hold buttons from frame F (for N frames, or to the end),
+                      e.g. start,a@120 or down@60+2; may be repeated
+  --input FILE        button script: lines of "FRAME KEYS[+N]"; FRAME may be +D,
+                      meaning D frames after the previous line; # starts a comment
+  --save FILE         load battery save FILE if it exists, and write it at the end
+  --state-in FILE     load a save state before running (frame numbers continue from it)
+  --state-out FILE    write a save state at the end
+  --rtc TIME          start the cartridge clock at TIME (yyyy-MM-ddTHH:mm:ss) and advance
+                      it with emulated time, for repeatable runs
+```
+
+</details>
+
+## How it works
+
+The core runs on an **event scheduler**. Instead of ticking every component every cycle, the
+CPU runs until the next video, timer or audio event. With the heaviest rendering stress ROM it
+runs at about 10× real time.
+
+Without a BIOS dump, a **high-level BIOS** handles software interrupts in Swift. A small
+hand-assembled stub in the BIOS region still dispatches interrupts, so games' handlers run as
+they would on hardware. The **BIOS sound driver** works directly on the game's structures in
+RAM. When it needs game code (CGB sound, replaced note or command handlers), it runs that code
+inside the call, just like the real BIOS.
+
+<details>
+<summary><b>Source layout</b></summary>
 
 ```
 Sources/AdvanceCore     emulator library (no UI)
@@ -67,61 +149,74 @@ Sources/AdvanceCore     emulator library (no UI)
   Video/PPU.swift       timing and scanline renderer
   Audio/                PSG channels, FIFOs, mixer, lock-free audio ring buffer
   System/               scheduler, DMA, timers, interrupts, keypad, save-state I/O
-  Cartridge/            ROM loading, save-type detection, SRAM/Flash/EEPROM
-  BIOS/                 high-level BIOS and BIOS image loading
+  Cartridge/            ROM loading, save-type detection, SRAM/Flash/EEPROM, GPIO and clock
+  BIOS/                 high-level BIOS, sound driver and BIOS image loading
   GBA.swift             top level: frame loop, save states
 Sources/SwiftAdvance    AppKit app: window, Metal view, audio, input, settings
-Sources/AdvanceCLI      headless runner: advance-cli rom.gba --frames N --png out.png --bench
-                        (also input scripts, saves, states, a fixed clock, WAV and debug dumps)
+Sources/AdvanceCLI      headless runner (advance-cli)
 Tests/                  XCTest suites and assembly test ROMs (Tests/roms/*.s)
-scripts/                app bundling and ROM assembly helpers
+scripts/                app bundling, ROM assembly and test-ROM helpers
+docs/images/            README images
 ```
 
-The core runs on an event scheduler: the CPU executes until the next video, timer or audio
-event instead of ticking every component every cycle. With the heaviest rendering stress ROM
-it runs at about 10× real time on an M3 Pro.
+</details>
 
 ## Testing
 
-`swift test` runs 35 tests. They assemble small ARM/Thumb programs with Xcode's clang
-(armv4t) and check CPU semantics, interrupts, timers, DMA, BIOS calls (including the sound
-driver), save memory, the real-time clock, save states, rendering and audio.
+```bash
+swift test
+```
+
+This runs **35 unit tests**. Each assembles a small ARM/Thumb program with Xcode's clang
+(armv4t) and checks one area:
+- CPU semantics, interrupts, timers and DMA;
+- BIOS calls, including the sound driver;
+- save memory, the real-time clock and save states;
+- rendering and audio.
 
 `scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
-`Tests/roms/demo.s` is an interactive demo with a movable square and a beep on A.
+`Tests/roms/demo.s` is the demo in the screenshot above.
 
-Public test ROMs are data files, not part of the repository. Put them under
-`testroms/downloads/` (gitignored) and run `scripts/run-test-roms.sh`, which runs each ROM
-for 300 frames and writes its last screen to `.build/test-rom-results/`. Results as of
-December 2026:
+### Test ROMs
+
+Public test ROMs are data files and are not part of the repository. Put them under
+`testroms/downloads/` (gitignored) and run `scripts/run-test-roms.sh`. Each ROM runs for 300
+frames, and its last screen is written to `.build/test-rom-results/`. Results as of December 2026:
 
 | Suite | Result |
 | --- | --- |
-| [gba-tests](https://github.com/jsmolka/gba-tests): arm, thumb, memory, bios, nes, unsafe | pass |
-| gba-tests save: sram, flash64, flash128, none | pass |
-| gba-tests ppu: hello, shades, stripes | render as expected (visual check) |
-| [armwrestler](https://github.com/destoer/armwrestler-gba-fixed): ARM ALU 1-2, ARM LDR/STR 1-2, ARM LDM/STM, Thumb ALU, Thumb LDR/STR, Thumb LDM/STM | all OK |
-| mGBA suite | not run: it has no prebuilt ROM and building it needs devkitARM |
+| [gba-tests](https://github.com/jsmolka/gba-tests): arm, thumb, memory, bios, nes, unsafe | ✅ pass |
+| gba-tests save: sram, flash64, flash128, none | ✅ pass |
+| gba-tests ppu: hello, shades, stripes | ✅ render as expected (visual check) |
+| [armwrestler](https://github.com/destoer/armwrestler-gba-fixed): ARM ALU, LDR/STR, LDM/STM; Thumb ALU, LDR/STR, LDM/STM | ✅ all OK |
+| mGBA suite | ⏭️ not run: no prebuilt ROM, and building it needs devkitARM |
 
-armwrestler is menu driven. `advance-cli` can press buttons, e.g. `--press start@40+3`
-opens the first test and adding `--press start@100+3` shows its second page.
+armwrestler is menu driven: `--press start@40+3` opens the first test, and adding
+`--press start@100+3` shows its second page.
 
 ### Tested games
 
-Pokémon Emerald was played with `advance-cli` input scripts from boot through the intro,
+**Pokémon Emerald** was played with `advance-cli` input scripts from boot through the intro,
 naming, Littleroot Town and Route 101 to the first battle. Checked along the way:
 - graphics, music and sound effects;
-- setting the clock (no "internal battery has run dry" message);
+- setting the clock, with no "internal battery has run dry" message;
 - saving in game, then continuing from the 128 KB Flash save after a restart.
-
-It runs at about 470 frames per second (7.9× real time) on an M3 Pro.
 
 ## Known limitations
 
+- The prefetch buffer and DMA timing are approximate, so timing-sensitive test ROMs may fail.
 - GPIO hardware other than the clock (rumble, solar and tilt sensors) is not emulated.
-- The prefetch buffer and DMA timing are approximate. Timing-sensitive test ROMs may fail.
-- The high-level BIOS sound driver reimplements the BIOS's music-player engine and is
-  checked only by unit tests: no tested game uses it, because most games (Emerald included)
-  carry their own copy. Its mixing may differ from the real BIOS in small details.
+- The high-level sound driver is checked only by unit tests. No tested game uses it, because
+  most games (Emerald included) carry their own copy. Its mixing may differ from the real BIOS
+  in small details.
 - MultiBoot and HardReset (SWI 0x25, 0x26) are not implemented in high-level mode.
 - Link cable and serial I/O are not emulated.
+
+## Made with AI
+
+SwiftAdvance was made with the help of AI, using Claude in [Claude Code](https://claude.com/claude-code).
+
+## Legal
+
+SwiftAdvance is not affiliated with or endorsed by Nintendo. Game Boy Advance is a trademark
+of Nintendo. Use only games and BIOS dumps you own.
