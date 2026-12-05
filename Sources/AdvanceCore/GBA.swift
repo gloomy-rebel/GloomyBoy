@@ -1,0 +1,188 @@
+/// A complete Game Boy Advance. Drive it with `runFrame()` from one thread.
+public final class GBA {
+    public static let cyclesPerSecond = 16_777_216
+    public static let cyclesPerFrame = 280_896
+    public static let framesPerSecond = Double(cyclesPerSecond) / Double(cyclesPerFrame)
+
+    public let cartridge: Cartridge
+    public let audio: AudioRingBuffer
+    /// True when running a real BIOS dump instead of the built-in replacement.
+    public let usesBIOSImage: Bool
+    public let skipsBootLogo: Bool
+    public private(set) var frameCount: Int = 0
+
+    let scheduler = Scheduler()
+    let irq = InterruptController()
+    let bus: Bus
+    let cpu: CPU
+    let ppu: PPU
+    let apu: APU
+    let dma: DMAController
+    let timers: Timers
+    let keypad: Keypad
+    let hle: HLEBios?
+
+    /// - Parameters:
+    ///   - bios: a 16 KB BIOS dump, or nil for the built-in BIOS.
+    ///   - skipBootLogo: with a BIOS dump, start the game directly instead of running the intro.
+    public init(cartridge: Cartridge, bios: [UInt8]? = nil, skipBootLogo: Bool = true,
+                audio: AudioRingBuffer = AudioRingBuffer()) throws {
+        self.cartridge = cartridge
+        self.audio = audio
+        if let bios { try BIOSImage.validate(bios) }
+        usesBIOSImage = bios != nil
+        skipsBootLogo = bios == nil || skipBootLogo
+
+        bus = Bus(scheduler: scheduler, irq: irq)
+        cpu = CPU(bus: bus, scheduler: scheduler)
+        ppu = PPU(bus: bus, scheduler: scheduler, irq: irq)
+        apu = APU(bus: bus, scheduler: scheduler, output: audio)
+        dma = DMAController(bus: bus, irq: irq, scheduler: scheduler)
+        timers = Timers(scheduler: scheduler, irq: irq, bus: bus)
+        keypad = Keypad(irq: irq)
+        hle = bios == nil ? HLEBios(bus: bus, irq: irq, scheduler: scheduler) : nil
+
+        bus.attach(cart: cartridge)
+        bus.ppu = ppu; bus.apu = apu; bus.dma = dma; bus.timers = timers; bus.keypad = keypad
+        ppu.dma = dma
+        apu.dma = dma
+        timers.apu = apu
+        cpu.hle = hle
+
+        let image = bios ?? HLEBios.stubImage()
+        image.withUnsafeBytes { bus.bios.copyMemory(from: $0.baseAddress!, byteCount: BIOSImage.size) }
+        reset()
+    }
+
+    /// Power-cycles the console. Save memory is kept.
+    public func reset() {
+        scheduler.reset()
+        bus.resetMemory()
+        irq.reset()
+        dma.reset()
+        timers.reset()
+        apu.reset()
+        cpu.reset()
+        keypad.set([])
+        bus.biosLatch = 0xE129_F000
+        bus.executingBIOS = false
+        frameCount = 0
+
+        if skipsBootLogo {
+            let boot = hle ?? HLEBios(bus: bus, irq: irq, scheduler: scheduler)
+            boot.setPostBootRegisters(cpu)
+            ppu.write16(0x00, 0x0080)
+            for o in [0x20, 0x26, 0x30, 0x36] { ppu.write16(o, 0x100) }
+            bus.setIO16(0x88, 0x0200)
+            bus.io.storeBytes(of: UInt8(1), toByteOffset: 0x300, as: UInt8.self)
+            cpu.jump(to: 0x0800_0000, thumb: false)
+        } else {
+            cpu.setCPSR(0xD3)
+            cpu.jump(to: 0, thumb: false)
+            bus.executingBIOS = true
+        }
+        ppu.start()
+        apu.start()
+    }
+
+    /// Runs until the start of the next vertical blank (one video frame).
+    public func runFrame() {
+        ppu.frameReady = false
+        let cpu = self.cpu, irq = self.irq, scheduler = self.scheduler
+        while !ppu.frameReady {
+            if irq.halted {
+                scheduler.skipToNextEvent()
+            } else {
+                while scheduler.now < scheduler.nextTime {
+                    if irq.irqLine && !cpu.irqDisabled { cpu.serviceIRQ() }
+                    cpu.step()
+                    if irq.halted { break }
+                }
+            }
+            while let (kind, time) = scheduler.popDue() {
+                switch kind {
+                case .ppu: ppu.event(at: time)
+                case .timer0: timers.overflowEvent(0, at: time)
+                case .timer1: timers.overflowEvent(1, at: time)
+                case .timer2: timers.overflowEvent(2, at: time)
+                case .timer3: timers.overflowEvent(3, at: time)
+                case .apuSample: apu.sampleEvent(at: time)
+                case .apuSequencer: apu.sequencerEvent(at: time)
+                }
+            }
+        }
+        frameCount += 1
+    }
+
+    /// The last completed frame: 240x160 BGRA pixels.
+    public var framebuffer: UnsafePointer<UInt32> { UnsafePointer(ppu.framebuffer) }
+
+    public func setButtons(_ buttons: GBAButtons) { keypad.set(buttons) }
+
+    /// When true, audio is not queued (for fast-forward).
+    public var audioMuted: Bool {
+        get { apu.muted }
+        set { apu.muted = newValue }
+    }
+
+    // MARK: - Save states
+
+    private static let stateMagic: UInt32 = 0x5644_4153 // "SADV"
+    public static let stateVersion: UInt32 = 1
+
+    public func saveState() -> [UInt8] {
+        let w = StateWriter()
+        w.write(GBA.stateMagic)
+        w.write(GBA.stateVersion)
+        w.write(cartridge.checksum)
+        w.write(Int64(frameCount))
+        scheduler.save(w)
+        cpu.save(w)
+        bus.save(w)
+        irq.save(w)
+        keypad.save(w)
+        ppu.save(w)
+        apu.save(w)
+        dma.save(w)
+        timers.save(w)
+        w.write(cartridge.backup != nil)
+        cartridge.backup?.saveState(w)
+        w.write(hle != nil)
+        hle?.save(w)
+        return w.data
+    }
+
+    public func loadState(_ data: [UInt8]) throws {
+        let r = StateReader(data)
+        guard (try? r.read() as UInt32) == GBA.stateMagic else { throw SaveStateError.badMagic }
+        let version: UInt32 = try r.read()
+        guard version == GBA.stateVersion else { throw SaveStateError.unsupportedVersion(version) }
+        guard (try r.read() as UInt32) == cartridge.checksum else { throw SaveStateError.wrongGame }
+
+        let backup = saveState()
+        do {
+            try restore(r)
+        } catch {
+            try? restore(StateReader(backup), skipHeader: true)
+            throw error
+        }
+    }
+
+    private func restore(_ r: StateReader, skipHeader: Bool = false) throws {
+        if skipHeader {
+            let _: UInt32 = try r.read(); let _: UInt32 = try r.read(); let _: UInt32 = try r.read()
+        }
+        frameCount = Int(try r.read() as Int64)
+        try scheduler.load(r)
+        try cpu.load(r)
+        try bus.load(r)
+        try irq.load(r)
+        try keypad.load(r)
+        try ppu.load(r)
+        try apu.load(r)
+        try dma.load(r)
+        try timers.load(r)
+        if try r.readBool() { try cartridge.backup?.loadState(r) }
+        if try r.readBool() { try hle?.load(r) }
+    }
+}
