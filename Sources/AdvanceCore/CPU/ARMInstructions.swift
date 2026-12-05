@@ -93,10 +93,17 @@ extension CPU {
         case 0x5: result = add(a, b, carry: c, setFlags: s); logicalFlags = false
         case 0x6: result = sub(a, b, carry: c, setFlags: s); logicalFlags = false
         case 0x7: result = sub(b, a, carry: c, setFlags: s); logicalFlags = false
-        case 0x8: setNZ(a & b); c = carry; return
-        case 0x9: setNZ(a ^ b); c = carry; return
-        case 0xA: _ = sub(a, b, carry: true, setFlags: true); return
-        case 0xB: _ = add(a, b, carry: false, setFlags: true); return
+        case 0x8, 0x9, 0xA, 0xB:
+            // Test ops never write a register. With Rd = 15 they still copy SPSR to CPSR
+            // (a mode change) but do not flush the pipeline.
+            switch opcode {
+            case 0x8: setNZ(a & b); c = carry
+            case 0x9: setNZ(a ^ b); c = carry
+            case 0xA: _ = sub(a, b, carry: true, setFlags: true)
+            default: _ = add(a, b, carry: false, setFlags: true)
+            }
+            if rd == 15 { setCPSR(spsr) }
+            return
         case 0xC: result = a | b; logicalFlags = true
         case 0xD: result = b; logicalFlags = true
         case 0xE: result = a & ~b; logicalFlags = true
