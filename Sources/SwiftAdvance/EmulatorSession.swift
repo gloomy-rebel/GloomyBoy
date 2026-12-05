@@ -66,9 +66,41 @@ final class EmulatorSession: @unchecked Sendable {
             rtc.loadPersistentData([UInt8](data))
         }
         lastRTCData = cart.gpio?.rtc.persistentData
+
+        if let data = try? Data(contentsOf: cheatsURL),
+           let saved = try? JSONDecoder().decode([CheatEntry].self, from: data) {
+            cheats = saved
+            gba.cheats = Self.compile(saved)
+        }
+    }
+
+    // MARK: - Cheats (main thread)
+
+    /// The game's cheat list. Setting it saves the list and applies the enabled cheats.
+    var cheats: [CheatEntry] = [] {
+        didSet {
+            guard cheats != oldValue else { return }
+            let compiled = Self.compile(cheats)
+            perform { [self] in gba.cheats = compiled }
+            let url = cheatsURL
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            guard let data = try? encoder.encode(cheats) else { return }
+            ioQueue.async {
+                do { try data.write(to: url, options: .atomic) } catch { self.message("Could not save cheats: \(error.localizedDescription)") }
+            }
+        }
+    }
+
+    /// The enabled cheats that parse; the Cheats window only saves valid codes.
+    private static func compile(_ entries: [CheatEntry]) -> [CheatCode] {
+        entries.filter(\.enabled).compactMap { try? CheatCode($0.code) }
     }
 
     private var rtcURL: URL { saveURL.deletingPathExtension().appendingPathExtension("rtc") }
+    private var cheatsURL: URL {
+        Settings.supportDirectory("Cheats").appendingPathComponent(title + ".json")
+    }
     private var lastRTCData: [UInt8]?
 
     // MARK: - Controls (any thread)

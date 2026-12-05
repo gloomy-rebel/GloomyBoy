@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private let input = InputController()
     private var windowController: EmulatorWindowController!
     private var preferences: PreferencesWindowController?
+    private var cheatsWindow: CheatsWindowController?
     private var session: EmulatorSession?
     private let recentMenu = NSMenu(title: "Open Recent")
     private var currentSlot = 1
@@ -67,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             s.fastForwardSpeed = Settings.fastForwardSpeed
             session = s
             windowController.show(session: s)
+            cheatsWindow?.session = s
             audio.buffer.clear()
             audio.start()
             s.start()
@@ -102,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         guard let s = session else { return }
         s.stop()
         session = nil
+        cheatsWindow?.session = nil
         fastForwardToggled = false
         windowController.show(session: nil)
     }
@@ -131,6 +134,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func selectSlot(_ sender: NSMenuItem) {
         currentSlot = sender.tag
         windowController.showMessage("State slot \(currentSlot)")
+    }
+
+    @objc func showCheats(_ sender: Any?) {
+        if cheatsWindow == nil { cheatsWindow = CheatsWindowController() }
+        cheatsWindow?.session = session
+        cheatsWindow?.showWindow(nil)
     }
 
     // MARK: View menu
@@ -173,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(toggleFastForward(_:)):
             item.state = fastForwardToggled ? .on : .off
             return session != nil
-        case #selector(resetGame(_:)), #selector(saveState(_:)), #selector(closeROM(_:)):
+        case #selector(resetGame(_:)), #selector(saveState(_:)), #selector(closeROM(_:)), #selector(showCheats(_:)):
             return session != nil
         case #selector(loadState(_:)):
             return session?.hasState(slot: currentSlot) == true
@@ -253,6 +262,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let slotItem = NSMenuItem(title: "State Slot", action: nil, keyEquivalent: "")
         slotItem.submenu = slots
         emu.addItem(slotItem)
+        emu.addItem(.separator())
+        emu.addItem(item("Cheats…", #selector(showCheats(_:)), "c", [.command, .shift]))
 
         let view = NSMenu(title: "View")
         for n in 1...6 { view.addItem(item("\(n)×", #selector(setScale(_:)), "\(n)", tag: n)) }
