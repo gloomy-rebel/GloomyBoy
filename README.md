@@ -4,7 +4,9 @@
 
 # SwiftAdvance
 
-**A Game Boy Advance emulator for macOS, written in pure Swift.**<br>
+### 🤖 One of the first fully playable Game Boy Advance emulators vibe-coded from scratch.
+
+**A Game Boy Advance emulator for macOS, written in pure Swift, entirely by AI.**<br>
 Play with your keyboard or a Bluetooth controller.
 
 AppKit · Metal · AVFoundation · GameController, and nothing else.
@@ -14,7 +16,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 ![Metal](https://img.shields.io/badge/rendering-Metal-8A8A8A)
 ![Controllers](https://img.shields.io/badge/controllers-Xbox%20%C2%B7%20PlayStation%20%C2%B7%20MFi-107C10?logo=xbox&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2EA44F)
-![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757)
+[![100% vibe-coded with Claude Code](https://img.shields.io/badge/100%25%20vibe--coded-Claude%20Code-D97757)](#-vibe-coded-from-scratch)
 
 <img src="docs/images/demo.png" width="720" alt="SwiftAdvance running the bundled demo ROM">
 
@@ -26,6 +28,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 ## Highlights
 
+- 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators made this way that plays commercial games like Pokémon Emerald.
 - 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
 - 📚 **Game library.** Add your games once and pick them from their box art. SwiftAdvance keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
@@ -49,6 +52,37 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
 | **Library** | A grid of your games with box art and official titles, matched by checksum against OpenVGDB and libretro-thumbnails; SwiftAdvance plays its own copy of each ROM; open, pause, stop and delete from a context menu |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
+
+## 🤖 Vibe-coded from scratch
+
+SwiftAdvance is one of the first fully playable Game Boy Advance emulators written entirely by
+AI. All of its code was written by Claude in [Claude Code](https://claude.com/claude-code),
+directed by the author's prompts and working from public hardware documentation. It contains
+no code from other emulators and uses no third-party libraries, only Apple's frameworks.
+
+**What the AI built**
+
+| Part | What it does |
+| --- | --- |
+| CPU | ARM7TDMI interpreter with the full ARM and Thumb instruction sets |
+| Video | All six display modes, sprites, windows, blending, brightness effects and mosaic, drawn with Metal |
+| Audio | The four legacy channels, Direct Sound, and the BIOS sound driver with its mixer and reverb |
+| BIOS | A high-level BIOS, so no BIOS dump is needed |
+| Cartridge | SRAM, Flash and EEPROM saves, and the real-time clock used by the Pokémon games |
+| App | Save states, fast-forward, scaling, controllers with remapping, cheats in three formats, and a game library with covers |
+| Tools | `advance-cli`, a headless runner used to test games with scripted input, screenshots and memory reads |
+
+**How it was checked**
+
+- 63 unit tests, plus the public gba-tests and armwrestler suites, which all pass.
+- Pokémon Emerald was played from boot through the intro to its first battle, saving and
+  continuing along the way.
+- Bugs found by playing were fixed and covered by a test. For example, partial brightness
+  fades did nothing, so Emerald's main menu, which dims the options that aren't selected,
+  showed no selected option.
+
+Other AI-built GBA emulators exist, so SwiftAdvance doesn't claim to be the first, but it is
+one of the earliest to run a commercial game like Pokémon Emerald as a native, complete app.
 
 ## Getting started
 
@@ -327,10 +361,6 @@ naming, Littleroot Town and Route 101 to the first battle. Checked along the way
   matches mGBA's. The CodeBreaker button condition has not been checked against a real device.
 - Action Replay MAX pointer, slowdown, button and "turn codes off" codes, and encryption key
   changes, are not supported.
-
-## Made with AI
-
-SwiftAdvance was made with the help of AI, using Claude in [Claude Code](https://claude.com/claude-code).
 
 ## Legal
 
