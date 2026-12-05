@@ -65,7 +65,7 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
     func show(session: EmulatorSession?) {
         gameView.session = session
         placeholder.isHidden = session != nil
-        window?.title = session?.title ?? "SwiftAdvance"
+        window?.title = session?.displayTitle ?? "SwiftAdvance"
         window?.representedURL = session?.romURL
         window?.makeFirstResponder(gameView)
     }
@@ -89,4 +89,9 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) { input.releaseAll() }
+
+    /// Called when the user closes the game window.
+    var onClose: (() -> Void)?
+
+    func windowWillClose(_ notification: Notification) { onClose?() }
 }

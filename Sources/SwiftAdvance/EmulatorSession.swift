@@ -32,7 +32,10 @@ final class EmulatorSession: @unchecked Sendable {
     let gba: GBA
     let romURL: URL
     let frames = FrameStore()
-    var title: String { romURL.deletingPathExtension().lastPathComponent }
+    /// The name shown in window titles, e.g. "Pokémon: Emerald Version".
+    let displayTitle: String
+    /// The ROM's file name without its extension; it names the save, state and cheat files.
+    var fileKey: String { romURL.deletingPathExtension().lastPathComponent }
 
     /// Called on the main queue with short status messages.
     var onMessage: ((String) -> Void)?
@@ -49,8 +52,9 @@ final class EmulatorSession: @unchecked Sendable {
     private let finished = DispatchSemaphore(value: 0)
     private let ioQueue = DispatchQueue(label: "rebel.gloomy.SwiftAdvance.saves", qos: .utility)
 
-    init(romURL: URL, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
+    init(romURL: URL, displayTitle: String? = nil, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
         self.romURL = romURL
+        self.displayTitle = displayTitle ?? romURL.deletingPathExtension().lastPathComponent
         let cart = try Cartridge(url: romURL)
         let bios = try biosURL.map { try BIOSImage.load(url: $0) }
         gba = try GBA(cartridge: cart, bios: bios, skipBootLogo: !showBootLogo, audio: audio)
@@ -99,7 +103,7 @@ final class EmulatorSession: @unchecked Sendable {
 
     private var rtcURL: URL { saveURL.deletingPathExtension().appendingPathExtension("rtc") }
     private var cheatsURL: URL {
-        Settings.supportDirectory("Cheats").appendingPathComponent(title + ".json")
+        Settings.supportDirectory("Cheats").appendingPathComponent(fileKey + ".json")
     }
     private var lastRTCData: [UInt8]?
 

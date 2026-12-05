@@ -1,4 +1,5 @@
 import AdvanceCore
+import AdvanceLibrary
 import AppKit
 import UniformTypeIdentifiers
 
@@ -14,6 +15,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var fastForwardToggled = false
     private var fastForwardHeld = false
     private var pendingOpen: URL?
+    private var library: GameLibrary!
+    private var libraryWindow: LibraryWindowController!
+    private var database: GameDatabase?
+    private var databaseLoading = false
+    private var coverFetches = Set<String>()
+    /// The library game that is running.
+    private var currentGameID: String?
 
     // MARK: Lifecycle
 
@@ -21,15 +29,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.mainMenu = buildMenu()
         windowController = EmulatorWindowController(input: input)
         windowController.gameView.onOpenFile = { [weak self] url in self?.open(url) }
+        windowController.onClose = { [weak self] in self?.stopSession() }
+        setUpLibrary()
         input.onChange = { [weak self] buttons, ff in
             guard let self else { return }
             session?.setButtons(buttons)
             fastForwardHeld = ff
             updateFastForward()
         }
-        windowController.showWindow(nil)
         NSApp.activate()
-        if let url = pendingOpen { open(url) }
+        if let url = pendingOpen { open(url) } else { libraryWindow.showWindow(nil) }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -46,8 +55,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     // MARK: Opening games
 
+    /// Opens a ROM: adds it to the library (copying it) and plays the library's copy.
     func open(_ url: URL) {
-        closeROM(nil)
+        let game: LibraryGame
+        if let existing = library.game(atCopy: url) {
+            game = existing
+        } else {
+            do {
+                game = try library.add(url, database: database)
+            } catch {
+                showError("Could not open “\(url.lastPathComponent)”.", error)
+                return
+            }
+            libraryChanged()
+        }
+        play(game)
+    }
+
+    private func play(_ game: LibraryGame) {
+        var romURL = library.romURL(for: game)
+        if !FileManager.default.fileExists(atPath: romURL.path) {
+            // The copy went missing; take the original again if it is still there.
+            guard let restored = try? library.add(URL(fileURLWithPath: game.originalPath), database: database) else {
+                showError("“\(game.title)” could not be opened.", LibraryError.unreadable("its copy in the Library is missing"))
+                return
+            }
+            romURL = library.romURL(for: restored)
+        }
+        stopSession()
         var biosURL: URL? = nil
         if let path = Settings.biosPath {
             if FileManager.default.fileExists(atPath: path) {
@@ -59,27 +94,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         do {
             let s: EmulatorSession
             do {
-                s = try EmulatorSession(romURL: url, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
+                s = try EmulatorSession(romURL: romURL, displayTitle: game.title, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
             } catch let error as BIOSError {
                 windowController.showMessage("\(error) Using the built-in BIOS.")
-                s = try EmulatorSession(romURL: url, biosURL: nil, showBootLogo: false, audio: audio.buffer)
+                s = try EmulatorSession(romURL: romURL, displayTitle: game.title, biosURL: nil, showBootLogo: false, audio: audio.buffer)
             }
             s.onMessage = { [weak self] text in self?.windowController.showMessage(text) }
             s.fastForwardSpeed = Settings.fastForwardSpeed
             session = s
+            currentGameID = game.id
             windowController.show(session: s)
+            windowController.showWindow(nil)
             cheatsWindow?.session = s
             audio.buffer.clear()
             audio.start()
             s.start()
-            Settings.noteRecent(url)
-            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+            Settings.noteRecent(romURL)
+            NSDocumentController.shared.noteNewRecentDocumentURL(romURL)
         } catch {
-            let alert = NSAlert()
-            alert.messageText = "Could not open “\(url.lastPathComponent)”."
-            alert.informativeText = "\(error)"
-            alert.runModal()
+            showError("Could not open “\(game.title)”.", error)
         }
+        updateLibraryState()
+    }
+
+    private func showError(_ message: String, _ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.informativeText = "\(error)"
+        alert.runModal()
     }
 
     @objc func openDocument(_ sender: Any?) {
@@ -100,13 +142,122 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func clearRecent(_ sender: Any?) { Settings.recentROMs = [] }
 
+    /// Stops the running game and hides the game window.
     @objc func closeROM(_ sender: Any?) {
+        guard session != nil else { return }
+        stopSession()
+        windowController.window?.orderOut(nil)
+    }
+
+    /// Stops the running game, leaving the game window as it is.
+    private func stopSession() {
         guard let s = session else { return }
         s.stop()
         session = nil
+        currentGameID = nil
         cheatsWindow?.session = nil
         fastForwardToggled = false
         windowController.show(session: nil)
+        updateLibraryState()
+    }
+
+    // MARK: Library
+
+    private func setUpLibrary() {
+        library = GameLibrary(root: Settings.supportDirectory("Library"))
+        if let saved = try? GameDatabase.load(from: databaseURL) {
+            database = saved
+            library.applyDatabase(saved)
+        }
+        libraryWindow = LibraryWindowController(library: library)
+        libraryWindow.onPlay = { [weak self] game in self?.play(game) }
+        libraryWindow.onTogglePause = { [weak self] in self?.togglePause(nil) }
+        libraryWindow.onStop = { [weak self] in self?.closeROM(nil) }
+        libraryWindow.onDelete = { [weak self] game in self?.delete(game) }
+        libraryWindow.onAdd = { [weak self] urls in self?.addToLibrary(urls) }
+        libraryChanged()
+    }
+
+    private var databaseURL: URL { Settings.supportDirectory("Library").appendingPathComponent("games.json") }
+
+    @objc func showLibrary(_ sender: Any?) { libraryWindow.showWindow(nil) }
+
+    @objc func addGamesToLibrary(_ sender: Any?) {
+        libraryWindow.showWindow(nil)
+        libraryWindow.addGames(nil)
+    }
+
+    private func addToLibrary(_ urls: [URL]) {
+        var failures: [String] = []
+        for url in urls {
+            do { try library.add(url, database: database) } catch { failures.append("\(error)") }
+        }
+        libraryChanged()
+        if !failures.isEmpty {
+            let alert = NSAlert()
+            alert.messageText = failures.count == urls.count ? "No games were added." : "Some files were not added."
+            alert.informativeText = failures.joined(separator: "\n")
+            if let window = libraryWindow.window { alert.beginSheetModal(for: window) } else { alert.runModal() }
+        }
+    }
+
+    private func delete(_ game: LibraryGame) {
+        if currentGameID == game.id { closeROM(nil) }
+        let copy = library.romURL(for: game).path
+        library.remove(id: game.id)
+        Settings.recentROMs = Settings.recentROMs.filter { $0 != copy }
+        libraryChanged()
+    }
+
+    /// Refreshes the window, then fetches whatever is missing: the game database and covers.
+    private func libraryChanged() {
+        libraryWindow.reload()
+        updateLibraryState()
+        loadDatabaseIfNeeded()
+        fetchMissingCovers()
+    }
+
+    private func updateLibraryState() {
+        libraryWindow?.setRunning(currentGameID, paused: session?.paused ?? false)
+    }
+
+    /// Downloads the game database the first time a game needs it; on failure it is tried again
+    /// the next time the library changes.
+    private func loadDatabaseIfNeeded() {
+        guard database == nil, !databaseLoading, !library.games.isEmpty else { return }
+        databaseLoading = true
+        let url = databaseURL
+        Task { @MainActor in
+            defer { databaseLoading = false }
+            do {
+                let loaded = try await GameDatabase.download(to: url)
+                database = loaded
+                if library.applyDatabase(loaded) { libraryWindow.reload() }
+                if let id = currentGameID, let game = library.game(id: id) { windowController.window?.title = game.title }
+                fetchMissingCovers()
+            } catch {
+                NSLog("SwiftAdvance: \(error)")
+            }
+        }
+    }
+
+    private func fetchMissingCovers() {
+        for game in library.games {
+            guard let name = game.noIntroName, library.covers.cachedCover(for: game.id) == nil,
+                  coverFetches.insert(game.id).inserted else { continue }
+            let covers = library.covers
+            let id = game.id
+            Task { @MainActor in
+                defer { coverFetches.remove(id) }
+                do {
+                    try await covers.cover(for: id, noIntroName: name)
+                    libraryWindow.reload()
+                    updateLibraryState()
+                } catch {
+                    NSLog("SwiftAdvance: no cover for \(name): \(error)")
+                }
+            }
+        }
     }
 
     // MARK: Emulation menu
@@ -115,6 +266,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         guard let s = session else { return }
         s.paused.toggle()
         windowController.showMessage(s.paused ? "Paused" : "Resumed")
+        updateLibraryState()
     }
 
     @objc func resetGame(_ sender: Any?) { session?.reset() }
@@ -205,7 +357,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.removeAllItems()
         let recent = Settings.recentROMs.filter { FileManager.default.fileExists(atPath: $0) }
         for path in recent {
-            let item = NSMenuItem(title: (path as NSString).lastPathComponent, action: #selector(openRecent(_:)), keyEquivalent: "")
+            let title = library.game(atCopy: URL(fileURLWithPath: path))?.title ?? (path as NSString).lastPathComponent
+            let item = NSMenuItem(title: title, action: #selector(openRecent(_:)), keyEquivalent: "")
             item.representedObject = path
             item.toolTip = path
             item.target = self
@@ -240,6 +393,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         let file = NSMenu(title: "File")
         file.addItem(item("Open ROM…", #selector(openDocument(_:)), "o"))
+        file.addItem(item("Add to Library…", #selector(addGamesToLibrary(_:)), "o", [.command, .shift]))
         let recentItem = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
         recentMenu.delegate = self
         recentItem.submenu = recentMenu
@@ -288,6 +442,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let window = NSMenu(title: "Window")
         window.addItem(item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"))
         window.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
+        window.addItem(.separator())
+        window.addItem(item("Library", #selector(showLibrary(_:)), "l", [.command, .shift]))
         NSApp.windowsMenu = window
 
         for (title, menu) in [("SwiftAdvance", app), ("File", file), ("Edit", edit), ("Emulation", emu), ("View", view), ("Window", window)] {

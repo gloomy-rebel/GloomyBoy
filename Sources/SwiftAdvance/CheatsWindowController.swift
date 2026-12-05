@@ -108,7 +108,7 @@ final class CheatsWindowController: NSWindowController, NSTableViewDataSource, N
 
     private func reload() {
         entries = session?.cheats ?? []
-        window?.title = session.map { "Cheats — \($0.title)" } ?? "Cheats"
+        window?.title = session.map { "Cheats — \($0.displayTitle)" } ?? "Cheats"
         emptyLabel.stringValue = session == nil ? "Open a game to add cheats." : "No cheats yet. Click + to add one."
         emptyLabel.isHidden = !entries.isEmpty
         table.reloadData()
