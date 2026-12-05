@@ -119,6 +119,13 @@ public final class GBA {
 
     public func setButtons(_ buttons: GBAButtons) { keypad.set(buttons) }
 
+    /// CPU state for debugging: r0-r15 (r15 = next instruction), CPSR, and whether the CPU is halted.
+    public var debugState: (registers: [UInt32], cpsr: UInt32, halted: Bool) {
+        var regs = (0..<16).map { cpu.r[$0] }
+        regs[15] = cpu.currentInstructionAddress
+        return (regs, cpu.cpsr, irq.halted)
+    }
+
     /// When true, audio is not queued (for fast-forward).
     public var audioMuted: Bool {
         get { apu.muted }

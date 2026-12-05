@@ -12,6 +12,7 @@ struct Options {
     var png: URL?
     var bench = false
     var hash = false
+    var regs = false
     var bootLogo = false
     var buttons: GBAButtons = []
     var buttonsFrom = 0
@@ -23,6 +24,7 @@ func usage() -> Never {
       --frames N        frames to run (default 60)
       --png FILE        write the last frame as a PNG
       --hash            print a hash of the last frame
+      --regs            print CPU registers at the end
       --bench           report emulation speed
       --bios FILE       use a BIOS dump instead of the built-in BIOS
       --boot-logo       with --bios, run the BIOS intro
@@ -40,6 +42,7 @@ func parse() -> Options {
         case "--png": o.png = URL(fileURLWithPath: args.popFirst() ?? { usage() }())
         case "--bios": o.bios = URL(fileURLWithPath: args.popFirst() ?? { usage() }())
         case "--hash": o.hash = true
+        case "--regs": o.regs = true
         case "--bench": o.bench = true
         case "--boot-logo": o.bootLogo = true
         case "--press":
@@ -105,6 +108,11 @@ do {
     }
     if options.hash {
         print(String(format: "frame hash: %016llx", fnv1a(gba.framebuffer, count: PPU.width * PPU.height)))
+    }
+    if options.regs {
+        let state = gba.debugState
+        for (i, v) in state.registers.enumerated() { print(String(format: "r%-2d %08x", i, v), terminator: i % 4 == 3 ? "\n" : "   ") }
+        print(String(format: "cpsr %08x  halted %@", state.cpsr, state.halted ? "yes" : "no"))
     }
     if let png = options.png {
         try writePNG(gba.framebuffer, to: png)
