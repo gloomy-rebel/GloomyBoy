@@ -30,7 +30,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
-- 🧪 **Tested.** 46 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
+- 🧪 **Tested.** 53 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
 - 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
@@ -45,7 +45,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port (Pokémon Ruby, Sapphire and Emerald), following the Mac's clock |
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
 | **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad and left stick, triggers as buttons, and every control remappable by pressing the button you want |
-| **Cheats** | CodeBreaker and GameShark v1/v2 codes, including conditional, keypad, slide and ROM-patch codes; managed per game in a Cheats window |
+| **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
 
 ## Getting started
@@ -132,8 +132,18 @@ untick a cheat to switch it on or off; changes apply from the next frame.
 | --- | --- | --- |
 | CodeBreaker | `82025D5A 0063` | Writes, OR/AND/add, slides, byte blocks, conditions (==, !=, >, <, AND) and button conditions. Master codes are accepted and ignored. Encrypted codes (type 9) are not supported |
 | GameShark v1/v2 | `17768E81 0445C534` | 8/16/32-bit writes, group writes, ROM patches and if-equal conditions. Master and ID codes are accepted and ignored. Codes that change the encryption key (`DEADFACE`) are not supported |
+| Action Replay MAX / GameShark v3 | `BFF956FA 2F9EC50D` | 8/16/32-bit writes with repeat counts, I/O writes, adds, fills, ROM patches, and conditions (==, !=, <, >, signed and unsigned, AND) on the next line, the next two lines or a block with ELSE/ENDIF. Hook and ID lines are accepted and ignored. Pointer codes, "turn codes off" conditions, slowdown and button codes, and key changes (`DEADFACE`) are not supported |
 
-Action Replay MAX (GameShark v3) codes are not supported.
+GameShark v1/v2 and Action Replay MAX codes look the same (`XXXXXXXX YYYYYYYY`), so the
+window decrypts each code both ways and keeps the format whose lines make sense; the status
+line says which one it chose. A code that makes sense in neither format, usually a typo or a
+code for another device or game, is rejected instead of being applied.
+
+Codes that write to a fixed address can hit different data in games that move their save data
+around in RAM. Pokémon Emerald does this when you go through a door, for example, so a
+fixed-address item code only lands on the PC item list some of the time; at other times it
+changes nearby data (money, coins or the sixth party Pokémon). A real Action Replay behaves the
+same. Turn such codes on only while you use them.
 
 ## Files
 
@@ -179,8 +189,8 @@ usage: advance-cli <rom.gba> [options]
   --state-out FILE    write a save state at the end
   --rtc TIME          start the cartridge clock at TIME (yyyy-MM-ddTHH:mm:ss) and advance
                       it with emulated time, for repeatable runs
-  --cheat CODE        apply a CodeBreaker or GameShark v1/v2 cheat; separate its lines
-                      with ";", e.g. "82025D5A 0063"; may be repeated
+  --cheat CODE        apply a CodeBreaker, GameShark v1/v2 or Action Replay MAX cheat;
+                      separate its lines with ";", e.g. "82025D5A 0063"; may be repeated
   --peek ADDR         print the halfword at ADDR (hex) at the end; may be repeated
 ```
 
@@ -226,12 +236,12 @@ docs/images/            README images
 swift test
 ```
 
-This runs **46 unit tests**. Each assembles a small ARM/Thumb program with Xcode's clang
+This runs **53 unit tests**. Each assembles a small ARM/Thumb program with Xcode's clang
 (armv4t) and checks one area:
 - CPU semantics, interrupts, timers and DMA;
 - BIOS calls, including the sound driver;
 - save memory, the real-time clock and save states;
-- cheat parsing and application;
+- cheat parsing, decryption, format detection and application;
 - rendering and audio.
 
 `scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
@@ -260,7 +270,9 @@ armwrestler is menu driven: `--press start@40+3` opens the first test, and addin
 naming, Littleroot Town and Route 101 to the first battle. Checked along the way:
 - graphics, music and sound effects;
 - setting the clock, with no "internal battery has run dry" message;
-- saving in game, then continuing from the 128 KB Flash save after a restart.
+- saving in game, then continuing from the 128 KB Flash save after a restart;
+- an Action Replay MAX Rare Candy code: Rare Candy appears in the PC, and withdrawing one at a
+  time five times put five in the bag.
 
 ## Known limitations
 
@@ -271,8 +283,10 @@ naming, Littleroot Town and Route 101 to the first battle. Checked along the way
   in small details.
 - MultiBoot and HardReset (SWI 0x25, 0x26) are not implemented in high-level mode.
 - Link cable and serial I/O are not emulated.
-- The GameShark v1/v2 decryption key and the CodeBreaker button condition follow community
-  documentation; they have not been checked against real cheat devices.
+- The cheat encryption keys follow community documentation, and the GameShark v1/v2 key
+  matches mGBA's. The CodeBreaker button condition has not been checked against a real device.
+- Action Replay MAX pointer, slowdown, button and "turn codes off" codes, and encryption key
+  changes, are not supported.
 
 ## Made with AI
 
