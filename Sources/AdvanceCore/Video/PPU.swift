@@ -495,16 +495,19 @@ public final class PPU {
         return UInt16(r | g << 5 | bl << 10)
     }
 
-    @inline(__always) private static func brighten(_ c: UInt16, _ evy: Int) -> UInt16 {
+    /// Applies `adjust` to each 5-bit channel of a BGR555 color.
+    @inline(__always) private static func mapChannels(_ c: UInt16, _ adjust: (Int) -> Int) -> UInt16 {
         let c = Int(c)
-        let r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31
-        return UInt16((r + ((31 - r) * evy >> 4)) | (g + ((31 - g) * evy >> 4)) << 5 | (b + ((31 - b) * evy >> 4)) << 10)
+        return UInt16(adjust(c & 31) | adjust((c >> 5) & 31) << 5 | adjust((c >> 10) & 31) << 10)
+    }
+
+    // In Swift `>>` binds tighter than `*`, so the products need their parentheses.
+    @inline(__always) private static func brighten(_ c: UInt16, _ evy: Int) -> UInt16 {
+        mapChannels(c) { $0 + (((31 - $0) * evy) >> 4) }
     }
 
     @inline(__always) private static func darken(_ c: UInt16, _ evy: Int) -> UInt16 {
-        let c = Int(c)
-        let r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31
-        return UInt16((r - (r * evy >> 4)) | (g - (g * evy >> 4)) << 5 | (b - (b * evy >> 4)) << 10)
+        mapChannels(c) { $0 - (($0 * evy) >> 4) }
     }
 
     // MARK: - Save state

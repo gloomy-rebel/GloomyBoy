@@ -317,4 +317,46 @@ final class PPUTests: XCTestCase {
         XCTAssertEqual(fb[5 * 240 + 5] & 0xFFFFFF, 0x00FF00, "sprite pixel is green")
         XCTAssertEqual(fb[20 * 240 + 20] & 0xFFFFFF, 0x000000, "backdrop is black")
     }
+
+    /// A screen of backdrop color with brightness effect `bldcnt` at level 8, enabled only
+    /// outside window 0, which covers the left half. Returns a left and a right pixel.
+    private func renderBrightness(backdrop: UInt16, bldcnt: UInt16) throws -> (left: UInt32, right: UInt32) {
+        let gba = try makeGBA("""
+            .arm
+            mov r0, #0x05000000
+            ldr r1, =\(backdrop)
+            strh r1, [r0]
+            mov r0, #0x04000000
+            mov r1, #120
+            strh r1, [r0, #0x40]     @ WIN0H: x 0-119
+            mov r1, #160
+            strh r1, [r0, #0x44]     @ WIN0V: every line
+            mov r1, #0
+            strh r1, [r0, #0x48]     @ WININ: no effects
+            mov r1, #0x20
+            strh r1, [r0, #0x4A]     @ WINOUT: effects
+            ldr r1, =\(bldcnt)
+            strh r1, [r0, #0x50]
+            mov r1, #8
+            strh r1, [r0, #0x54]     @ BLDY: 8/16
+            ldr r1, =0x2000          @ mode 0, window 0 on, no layers
+            strh r1, [r0]
+            b .
+            """)
+        runUntilIdle(gba)
+        gba.runFrame()
+        return (gba.framebuffer[80 * 240 + 60] & 0xFFFFFF, gba.framebuffer[80 * 240 + 180] & 0xFFFFFF)
+    }
+
+    /// Partial fades through BLDY, used for example by Pokémon Emerald's main menu to dim
+    /// the options that aren't selected.
+    func testBrightnessEffectsAtPartialLevels() throws {
+        let darkened = try renderBrightness(backdrop: 0x7FFF, bldcnt: 0xE0) // backdrop, darken
+        XCTAssertEqual(darkened.left, 0xFFFFFF, "no effect inside the window")
+        XCTAssertEqual(darkened.right, 0x848484, "white darkened by 8/16 is 5-bit 16")
+
+        let brightened = try renderBrightness(backdrop: 0x0000, bldcnt: 0xA0) // backdrop, brighten
+        XCTAssertEqual(brightened.left, 0x000000)
+        XCTAssertEqual(brightened.right, 0x7B7B7B, "black brightened by 8/16 is 5-bit 15")
+    }
 }
