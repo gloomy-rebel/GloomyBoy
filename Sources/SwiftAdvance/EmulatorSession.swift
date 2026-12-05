@@ -32,7 +32,7 @@ final class EmulatorSession: @unchecked Sendable {
     let gba: GBA
     let romURL: URL
     let frames = FrameStore()
-    var title: String { gba.cartridge.title.isEmpty ? romURL.deletingPathExtension().lastPathComponent : gba.cartridge.title }
+    var title: String { romURL.deletingPathExtension().lastPathComponent }
 
     /// Called on the main queue with short status messages.
     var onMessage: ((String) -> Void)?
