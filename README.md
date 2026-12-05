@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="128" height="128" alt="SwiftAdvance icon">
+<img src="docs/images/icon.svg" width="128" height="128" alt="SwiftAdvance icon">
 
 # SwiftAdvance
 
