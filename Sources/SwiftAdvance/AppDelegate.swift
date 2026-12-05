@@ -160,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc func showPreferences(_ sender: Any?) {
         if preferences == nil {
-            let p = PreferencesWindowController()
+            let p = PreferencesWindowController(input: input)
             p.onChange = { [weak self] in
                 guard let self else { return }
                 input.reloadBindings()

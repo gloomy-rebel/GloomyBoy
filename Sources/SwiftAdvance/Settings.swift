@@ -1,5 +1,51 @@
 import AdvanceCore
 import Foundation
+import GameController
+
+/// One game-controller input: a button or trigger, or one direction of a D-pad or stick.
+/// `element` is the GameController element name, such as "Button A" or "Direction Pad".
+struct PadInput: Hashable {
+    enum Direction: String, CaseIterable {
+        case up, down, left, right
+        var title: String { rawValue.capitalized }
+    }
+
+    var element: String
+    var direction: Direction?
+
+    init(_ element: String, _ direction: Direction? = nil) {
+        self.element = element
+        self.direction = direction
+    }
+
+    /// Parses the stored form, "Button A" or "Direction Pad/left".
+    init?(storage: String) {
+        guard !storage.isEmpty else { return nil }
+        let parts = storage.split(separator: "/", maxSplits: 1).map(String.init)
+        if parts.count == 2 {
+            guard let direction = Direction(rawValue: parts[1]) else { return nil }
+            self.init(parts[0], direction)
+        } else {
+            self.init(storage)
+        }
+    }
+
+    var storage: String { direction.map { "\(element)/\($0.rawValue)" } ?? element }
+
+    /// A name to show when no connected controller can name the element itself.
+    var fallbackName: String {
+        let names: [String: String] = [
+            GCInputButtonA: "A", GCInputButtonB: "B", GCInputButtonX: "X", GCInputButtonY: "Y",
+            GCInputLeftShoulder: "Left Shoulder", GCInputRightShoulder: "Right Shoulder",
+            GCInputLeftTrigger: "Left Trigger", GCInputRightTrigger: "Right Trigger",
+            GCInputButtonMenu: "Menu", GCInputButtonOptions: "Options", GCInputButtonShare: "Share",
+            GCInputDirectionPad: "D-pad", GCInputLeftThumbstick: "Left Stick", GCInputRightThumbstick: "Right Stick",
+            GCInputLeftThumbstickButton: "Left Stick Button", GCInputRightThumbstickButton: "Right Stick Button",
+        ]
+        let base = names[element] ?? element
+        return direction.map { "\(base) \($0.title)" } ?? base
+    }
+}
 
 /// Actions that can be bound to keys.
 enum InputAction: String, CaseIterable {
@@ -53,6 +99,23 @@ enum InputAction: String, CaseIterable {
         case .fastForward: return 48 // Tab
         }
     }
+
+    /// Default controller inputs, by position: the right face button is A, the bottom one is B.
+    var defaultPadInput: PadInput {
+        switch self {
+        case .a: return PadInput(GCInputButtonB)
+        case .b: return PadInput(GCInputButtonA)
+        case .select: return PadInput(GCInputButtonOptions)
+        case .start: return PadInput(GCInputButtonMenu)
+        case .right: return PadInput(GCInputDirectionPad, .right)
+        case .left: return PadInput(GCInputDirectionPad, .left)
+        case .up: return PadInput(GCInputDirectionPad, .up)
+        case .down: return PadInput(GCInputDirectionPad, .down)
+        case .r: return PadInput(GCInputRightShoulder)
+        case .l: return PadInput(GCInputLeftShoulder)
+        case .fastForward: return PadInput(GCInputRightTrigger)
+        }
+    }
 }
 
 /// User preferences stored in UserDefaults.
@@ -70,6 +133,30 @@ enum Settings {
 
     static func resetKeys() {
         for a in InputAction.allCases { defaults.removeObject(forKey: "key.\(a.rawValue)") }
+    }
+
+    /// The controller input bound to `action`, or nil when it has none.
+    static func padInput(for action: InputAction) -> PadInput? {
+        guard let stored = defaults.string(forKey: "pad.\(action.rawValue)") else { return action.defaultPadInput }
+        return PadInput(storage: stored)
+    }
+
+    /// Binds `input` to `action`, taking it from any other action that had it.
+    static func bindPadInput(_ input: PadInput, to action: InputAction) {
+        for other in InputAction.allCases where other != action && padInput(for: other) == input {
+            defaults.set("", forKey: "pad.\(other.rawValue)")
+        }
+        defaults.set(input.storage, forKey: "pad.\(action.rawValue)")
+    }
+
+    static func resetPadInputs() {
+        for a in InputAction.allCases { defaults.removeObject(forKey: "pad.\(a.rawValue)") }
+    }
+
+    /// Whether the left stick moves like the D-pad, whatever the directions are bound to.
+    static var leftStickMoves: Bool {
+        get { defaults.object(forKey: "leftStickMoves") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "leftStickMoves") }
     }
 
     static var biosPath: String? {
