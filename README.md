@@ -42,7 +42,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port (Pokémon Ruby, Sapphire and Emerald), following the Mac's clock |
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
 | **Cheats** | CodeBreaker and GameShark v1/v2 codes, including conditional, keypad, slide and ROM-patch codes; managed per game in a Cheats window |
-| **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys and automatic game-controller support |
+| **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys, and game controllers (Xbox, PlayStation, MFi) with remappable buttons |
 
 ## Getting started
 
@@ -64,13 +64,22 @@ The window takes its title from the ROM's file name.
 
 | GBA | Keyboard | Controller |
 | --- | --- | --- |
-| A / B | <kbd>X</kbd> / <kbd>Z</kbd> | right / bottom face button |
+| A / B | <kbd>X</kbd> / <kbd>Z</kbd> | right / bottom face button (Xbox B / A) |
 | L / R | <kbd>A</kbd> / <kbd>S</kbd> | shoulders |
-| Start / Select | <kbd>Return</kbd> / <kbd>Delete</kbd> | Menu / Options |
+| Start / Select | <kbd>Return</kbd> / <kbd>Delete</kbd> | Menu / View (Options) |
 | D-pad | arrow keys | D-pad or left stick |
 | Fast-forward (hold) | <kbd>Tab</kbd> | right trigger |
 
-Keys can be rebound in **Settings**.
+Keys and controller buttons can be changed in **Settings**. To change a controller button,
+click it in the Controller column, then press the button, D-pad direction, stick direction or
+trigger to use. An input can only control one thing: binding it takes it from where it was
+used before. Press <kbd>Esc</kbd> to cancel. "Left stick also moves" keeps the stick working as
+a D-pad, whatever the directions are bound to.
+
+> [!TIP]
+> **Pairing an Xbox controller:** turn it on, hold the pair button on top until the Xbox logo
+> flashes fast, then choose it in **System Settings › Bluetooth**. Settings in SwiftAdvance
+> shows when it is connected. Controllers work while SwiftAdvance is the active app.
 
 | Action | Shortcut |
 | --- | --- |
