@@ -30,7 +30,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
-- 🧪 **Tested.** 45 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
+- 🧪 **Tested.** 46 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
 - 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
@@ -226,7 +226,7 @@ docs/images/            README images
 swift test
 ```
 
-This runs **45 unit tests**. Each assembles a small ARM/Thumb program with Xcode's clang
+This runs **46 unit tests**. Each assembles a small ARM/Thumb program with Xcode's clang
 (armv4t) and checks one area:
 - CPU semantics, interrupts, timers and DMA;
 - BIOS calls, including the sound driver;
