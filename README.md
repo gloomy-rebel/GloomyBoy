@@ -34,7 +34,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
-- 🧪 **Tested.** 63 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
+- 🧪 **Tested.** 66 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
 - 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
@@ -74,7 +74,7 @@ no code from other emulators and uses no third-party libraries, only Apple's fra
 
 **How it was checked**
 
-- 63 unit tests, plus the public gba-tests and armwrestler suites, which all pass.
+- 66 unit tests, plus the public gba-tests and armwrestler suites, which all pass.
 - Pokémon Emerald was played from boot through the intro to its first battle, saving and
   continuing along the way.
 - Bugs found by playing were fixed and covered by a test. For example, partial brightness
@@ -215,11 +215,16 @@ same. Turn such codes on only while you use them.
 
 | What | Where |
 | --- | --- |
-| Battery saves | `~/Library/Application Support/SwiftAdvance/Saves/<rom name>.sav` (raw, compatible with other emulators) |
-| Clock settings | `<rom name>.rtc` next to the save; holds the offset of a time set in the game |
-| Save states | `~/Library/Application Support/SwiftAdvance/States/<rom name>.ss1`–`.ss9` |
-| Cheats | `~/Library/Application Support/SwiftAdvance/Cheats/<rom name>.json` |
+| Battery saves | `~/Library/Application Support/SwiftAdvance/Saves/<SHA-1>.sav` (raw, compatible with other emulators) |
+| Clock settings | `<SHA-1>.rtc` next to the save; holds the offset of a time set in the game |
+| Save states | `~/Library/Application Support/SwiftAdvance/States/<SHA-1>.ss1`–`.ss9` |
+| Cheats | `~/Library/Application Support/SwiftAdvance/Cheats/<SHA-1>.json` |
 | Library | `~/Library/Application Support/SwiftAdvance/Library/`: `library.json` (the list), `ROMs/<sha1>/<rom file>` (the copies), `Covers/<sha1>.png` (cached covers), `games.json` (game titles) |
+
+`<SHA-1>` is the ROM's SHA-1 checksum, the same ID the Library uses, so these files follow the
+game rather than its file name. If you delete a game and add it again under another name, it
+finds its saves, states and cheats. Files from older versions, named after the ROM file, are
+renamed the first time the new version starts.
 
 ## Command-line runner
 
@@ -304,7 +309,7 @@ docs/images/            README images
 swift test
 ```
 
-This runs **63 unit tests**. The 53 emulator tests each assemble a small ARM/Thumb program
+This runs **66 unit tests**. The 53 emulator tests each assemble a small ARM/Thumb program
 with Xcode's clang (armv4t) and check one area:
 - CPU semantics, interrupts, timers and DMA;
 - BIOS calls, including the sound driver;
@@ -312,9 +317,11 @@ with Xcode's clang (armv4t) and check one area:
 - cheat parsing, decryption, format detection and application;
 - rendering and audio.
 
-The 10 library tests check reading the game database, cover names and the cover cache, and
+The 13 library tests check reading the game database, cover names and the cover cache, and
 that the library copies ROMs, lists each game once, rejects non-ROM files, and keeps the
-original file and cover when a game is deleted.
+original file and cover when a game is deleted. They also check that save files named after a
+ROM file are renamed to its SHA-1 without changing them, overwriting a file, or guessing between
+games that share a file name.
 
 `scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
 `Tests/roms/demo.s` is the demo in the screenshot above.
@@ -355,8 +362,6 @@ naming, Littleroot Town and Route 101 to the first battle. Checked along the way
   in small details.
 - MultiBoot and HardReset (SWI 0x25, 0x26) are not implemented in high-level mode.
 - Link cable and serial I/O are not emulated.
-- Saves, states and cheats are named after the ROM's file name, so two different games with the
-  same file name (say, two files called `rom.gba`) share them. Rename one before adding it.
 - The cheat encryption keys follow community documentation, and the GameShark v1/v2 key
   matches mGBA's. The CodeBreaker button condition has not been checked against a real device.
 - Action Replay MAX pointer, slowdown, button and "turn codes off" codes, and encryption key

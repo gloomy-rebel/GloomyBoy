@@ -9,7 +9,7 @@ public struct LibraryGame: Codable, Equatable, Identifiable, Sendable {
     public var title: String
     /// The No-Intro name from the game database, used to find the cover.
     public var noIntroName: String?
-    /// The ROM's file name, kept for the library copy so saves, states and cheats keep their names.
+    /// The ROM's file name, kept for the library copy.
     public var fileName: String
     /// Where the ROM was added from. The file there is never changed or removed.
     public var originalPath: String

@@ -94,10 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         do {
             let s: EmulatorSession
             do {
-                s = try EmulatorSession(romURL: romURL, displayTitle: game.title, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
+                s = try EmulatorSession(romURL: romURL, fileKey: game.id, displayTitle: game.title, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
             } catch let error as BIOSError {
                 windowController.showMessage("\(error) Using the built-in BIOS.")
-                s = try EmulatorSession(romURL: romURL, displayTitle: game.title, biosURL: nil, showBootLogo: false, audio: audio.buffer)
+                s = try EmulatorSession(romURL: romURL, fileKey: game.id, displayTitle: game.title, biosURL: nil, showBootLogo: false, audio: audio.buffer)
             }
             s.onMessage = { [weak self] text in self?.windowController.showMessage(text) }
             s.fastForwardSpeed = Settings.fastForwardSpeed
@@ -165,6 +165,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     private func setUpLibrary() {
         library = GameLibrary(root: Settings.supportDirectory("Library"))
+        // Files used to be named after the ROM file; they are now named after the game's SHA-1.
+        for move in library.migrateSaveFiles(saves: Settings.supportDirectory("Saves"),
+                                             states: Settings.supportDirectory("States"),
+                                             cheats: Settings.supportDirectory("Cheats")) {
+            NSLog("SwiftAdvance: renamed %@", move)
+        }
         if let saved = try? GameDatabase.load(from: databaseURL) {
             database = saved
             library.applyDatabase(saved)

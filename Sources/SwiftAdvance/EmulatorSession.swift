@@ -34,8 +34,9 @@ final class EmulatorSession: @unchecked Sendable {
     let frames = FrameStore()
     /// The name shown in window titles, e.g. "Pokémon: Emerald Version".
     let displayTitle: String
-    /// The ROM's file name without its extension; it names the save, state and cheat files.
-    var fileKey: String { romURL.deletingPathExtension().lastPathComponent }
+    /// Names the save, clock, state and cheat files: the ROM's SHA-1, so they follow the game
+    /// whatever its file is called.
+    let fileKey: String
 
     /// Called on the main queue with short status messages.
     var onMessage: ((String) -> Void)?
@@ -52,16 +53,16 @@ final class EmulatorSession: @unchecked Sendable {
     private let finished = DispatchSemaphore(value: 0)
     private let ioQueue = DispatchQueue(label: "rebel.gloomy.SwiftAdvance.saves", qos: .utility)
 
-    init(romURL: URL, displayTitle: String? = nil, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
+    init(romURL: URL, fileKey: String, displayTitle: String? = nil, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
         self.romURL = romURL
+        self.fileKey = fileKey
         self.displayTitle = displayTitle ?? romURL.deletingPathExtension().lastPathComponent
         let cart = try Cartridge(url: romURL)
         let bios = try biosURL.map { try BIOSImage.load(url: $0) }
         gba = try GBA(cartridge: cart, bios: bios, skipBootLogo: !showBootLogo, audio: audio)
 
-        let name = romURL.deletingPathExtension().lastPathComponent
-        saveURL = Settings.supportDirectory("Saves").appendingPathComponent(name + ".sav")
-        stateBase = Settings.supportDirectory("States").appendingPathComponent(name)
+        saveURL = Settings.supportDirectory("Saves").appendingPathComponent(fileKey + ".sav")
+        stateBase = Settings.supportDirectory("States").appendingPathComponent(fileKey)
         if let backup = cart.backup, let data = try? Data(contentsOf: saveURL) {
             backup.load([UInt8](data))
         }

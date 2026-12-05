@@ -177,6 +177,73 @@ final class LibraryTests: XCTestCase {
         let checked = try XCTUnwrap(CoverStore.validatedPNG(png))
         XCTAssertEqual(checked.prefix(4), Data([0x89, 0x50, 0x4E, 0x47]))
     }
+
+    // MARK: Save file names
+
+    private func makeFolders() throws -> (saves: URL, states: URL, cheats: URL) {
+        let folders = ["Saves", "States", "Cheats"].map { folder.appendingPathComponent($0) }
+        for url in folders { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+        return (folders[0], folders[1], folders[2])
+    }
+
+    private func contents(_ url: URL) -> String? {
+        (try? Data(contentsOf: url)).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    func testOldSaveFilesAreRenamedToTheGamesSHA1() throws {
+        let (saves, states, cheats) = try makeFolders()
+        let library = GameLibrary(root: folder.appendingPathComponent("Library"))
+        let game = try library.add(try makeROM("rom.gba"))
+        let old = [saves.appendingPathComponent("rom.sav"), saves.appendingPathComponent("rom.rtc"),
+                   states.appendingPathComponent("rom.ss1"), states.appendingPathComponent("rom.ss9"),
+                   cheats.appendingPathComponent("rom.json")]
+        for url in old { try Data(url.lastPathComponent.utf8).write(to: url) }
+        let other = states.appendingPathComponent("demo.ss1")
+        try Data("demo".utf8).write(to: other)
+
+        let moved = library.migrateSaveFiles(saves: saves, states: states, cheats: cheats)
+        XCTAssertEqual(moved.count, 5)
+        for url in old {
+            let new = url.deletingLastPathComponent().appendingPathComponent(game.id)
+                .appendingPathExtension(url.pathExtension)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+            XCTAssertEqual(contents(new), url.lastPathComponent, "the contents are unchanged")
+        }
+        XCTAssertEqual(contents(other), "demo", "files of games not in the library stay")
+        XCTAssertTrue(library.migrateSaveFiles(saves: saves, states: states, cheats: cheats).isEmpty,
+                      "a second run does nothing")
+    }
+
+    func testMigrationNeverReplacesAnExistingFile() throws {
+        let (saves, states, cheats) = try makeFolders()
+        let library = GameLibrary(root: folder.appendingPathComponent("Library"))
+        let game = try library.add(try makeROM("rom.gba"))
+        let old = saves.appendingPathComponent("rom.sav")
+        let new = saves.appendingPathComponent(game.id + ".sav")
+        try Data("old".utf8).write(to: old)
+        try Data("new".utf8).write(to: new)
+
+        XCTAssertTrue(library.migrateSaveFiles(saves: saves, states: states, cheats: cheats).isEmpty)
+        XCTAssertEqual(contents(old), "old")
+        XCTAssertEqual(contents(new), "new")
+    }
+
+    func testGamesSharingAFileNameAreNotMigrated() throws {
+        let (saves, states, cheats) = try makeFolders()
+        let library = GameLibrary(root: folder.appendingPathComponent("Library"))
+        try library.add(try makeROM("game.gba"))
+        let other = folder.appendingPathComponent("other")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        let second = other.appendingPathComponent("game.gba")
+        try FileManager.default.moveItem(at: try makeROM("second.gba", fill: 1), to: second)
+        try library.add(second)
+        XCTAssertEqual(library.games.count, 2)
+        let old = saves.appendingPathComponent("game.sav")
+        try Data("shared".utf8).write(to: old)
+
+        XCTAssertTrue(library.migrateSaveFiles(saves: saves, states: states, cheats: cheats).isEmpty)
+        XCTAssertEqual(contents(old), "shared", "the file stays where it was")
+    }
 }
 
 private extension URLSession {
