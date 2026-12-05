@@ -15,7 +15,6 @@ final class InputController {
     private var keysDown = Set<UInt16>()
     private var bindings: [UInt16: InputAction] = [:]
     private var padBindings: [(action: InputAction, input: PadInput)] = []
-    private var leftStickMoves = true
     private var padStates: [ObjectIdentifier: (buttons: GBAButtons, fastForward: Bool)] = [:]
 
     private var capture: ((PadInput) -> Void)?
@@ -37,7 +36,6 @@ final class InputController {
         bindings = [:]
         for action in InputAction.allCases { bindings[Settings.key(for: action)] = action }
         padBindings = InputAction.allCases.compactMap { action in Settings.padInput(for: action).map { (action, $0) } }
-        leftStickMoves = Settings.leftStickMoves
         if capture == nil { controllers.forEach(read) }
     }
 
@@ -91,14 +89,9 @@ final class InputController {
         let profile = controller.physicalInputProfile
         var buttons: GBAButtons = []
         var fastForward = false
+        // Only the inputs chosen in Preferences count, so a drifting stick does nothing.
         for (action, input) in padBindings where (Self.element(input, in: profile)?.value ?? 0) > 0.5 {
             if let b = action.button { buttons.insert(b) } else { fastForward = true }
-        }
-        if leftStickMoves, let stick = profile.dpads[GCInputLeftThumbstick] {
-            if stick.left.value > 0.5 { buttons.insert(.left) }
-            if stick.right.value > 0.5 { buttons.insert(.right) }
-            if stick.up.value > 0.5 { buttons.insert(.up) }
-            if stick.down.value > 0.5 { buttons.insert(.down) }
         }
         padStates[ObjectIdentifier(controller)] = (buttons, fastForward)
         notify()

@@ -153,12 +153,6 @@ enum Settings {
         for a in InputAction.allCases { defaults.removeObject(forKey: "pad.\(a.rawValue)") }
     }
 
-    /// Whether the left stick moves like the D-pad, whatever the directions are bound to.
-    static var leftStickMoves: Bool {
-        get { defaults.object(forKey: "leftStickMoves") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "leftStickMoves") }
-    }
-
     static var biosPath: String? {
         get { defaults.string(forKey: "biosPath") }
         set { defaults.set(newValue, forKey: "biosPath") }

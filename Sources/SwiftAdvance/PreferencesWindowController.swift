@@ -11,7 +11,6 @@ final class PreferencesWindowController: NSWindowController, NSWindowDelegate {
     private var capturing: InputAction?
     private var capturingPad: InputAction?
     private let controllerStatus = NSTextField(labelWithString: "")
-    private let leftStick = NSButton(checkboxWithTitle: "Left stick also moves", target: nil, action: nil)
     private var monitor: Any?
     private let biosLabel = NSTextField(labelWithString: "")
     private let bootLogo = NSButton(checkboxWithTitle: "Show the BIOS intro", target: nil, action: nil)
@@ -68,9 +67,6 @@ final class PreferencesWindowController: NSWindowController, NSWindowDelegate {
             padButtons[action] = pad
             rows.append([NSTextField(labelWithString: action.title + ":"), key, pad])
         }
-        leftStick.target = self
-        leftStick.action = #selector(toggleLeftStick)
-        rows.append([NSGridCell.emptyContentView, leftStick])
         let resetKeys = NSButton(title: "Restore Default Keys", target: self, action: #selector(restoreKeys))
         let resetPad = NSButton(title: "Restore Default Controller Buttons", target: self, action: #selector(restorePadInputs))
         rows.append([NSGridCell.emptyContentView, NSStackView(views: [resetKeys, resetPad])])
@@ -157,7 +153,7 @@ final class PreferencesWindowController: NSWindowController, NSWindowDelegate {
         controllerStatus.stringValue = names.isEmpty
             ? "No controller connected. Pair one in System Settings › Bluetooth."
             : ListFormatter.localizedString(byJoining: names) + (names.count == 1 ? " is connected." : " are connected.")
-        leftStick.state = Settings.leftStickMoves ? .on : .off
+                + " Only the controls listed here are used."
         biosLabel.stringValue = Settings.biosPath.map { ($0 as NSString).lastPathComponent } ?? "Built-in (no BIOS file)"
         biosLabel.toolTip = Settings.biosPath
         bootLogo.state = Settings.showBootLogo ? .on : .off
@@ -246,11 +242,6 @@ final class PreferencesWindowController: NSWindowController, NSWindowDelegate {
         cancelPadCapture()
         Settings.resetPadInputs()
         refresh()
-        onChange?()
-    }
-
-    @objc private func toggleLeftStick() {
-        Settings.leftStickMoves = leftStick.state == .on
         onChange?()
     }
 
