@@ -27,10 +27,11 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 ## Highlights
 
 - 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
+- 📚 **Game library.** Add your games once and pick them from their box art. SwiftAdvance keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
-- 🧪 **Tested.** 53 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
+- 🧪 **Tested.** 63 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
 - 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
@@ -46,6 +47,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
 | **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad or a stick, triggers as buttons, and every control remappable by pressing the button you want; inputs you haven't chosen are ignored, so a drifting stick can't move you |
 | **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
+| **Library** | A grid of your games with box art and official titles, matched by checksum against OpenVGDB and libretro-thumbnails; SwiftAdvance plays its own copy of each ROM; open, pause, stop and delete from a context menu |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
 
 ## Getting started
@@ -57,8 +59,9 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 open SwiftAdvance.app
 ```
 
-Open a ROM with **File › Open ROM…** (<kbd>⌘</kbd><kbd>O</kbd>), by dragging it onto the window, or with `open -a SwiftAdvance.app game.gba`.
-The window takes its title from the ROM's file name.
+SwiftAdvance opens to its **Library**. Add games with the **+** button, by dropping .gba files on
+the Library, or with **File › Open ROM…** (<kbd>⌘</kbd><kbd>O</kbd>), which also starts the game. Double-click
+a game to play it. `open -a SwiftAdvance.app game.gba` works too.
 
 > [!NOTE]
 > No games or BIOS files are included. Use games and BIOS dumps you own.
@@ -125,6 +128,32 @@ Keys can be changed in **Settings**; for controllers, see [Game controllers](#-g
 | Window size 1×–6× | <kbd>⌘</kbd><kbd>1</kbd>–<kbd>6</kbd> |
 | Full screen | <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd> |
 | Cheats | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> |
+| Library / add to Library | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>O</kbd> |
+| Stop the game | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>W</kbd> |
+
+## 📚 Library
+
+**Window › Library** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd>) shows your games as a grid of covers. The game
+that is running is marked **Playing** or **Paused**.
+
+- **Your files stay yours.** Adding a game copies the ROM into SwiftAdvance, and the game plays
+  from that copy. You can move or delete the file you downloaded; the game stays in the
+  Library. The copy keeps the file's name, so saves, save states and cheats carry over.
+- **Real names and covers.** SwiftAdvance identifies each ROM by its SHA-1 checksum, not its
+  file name, so `emerald.gba` shows as **Pokémon: Emerald Version**, in the Library and in the
+  game window's title. Both come from free public sources that need no account or API key:
+  - titles from [OpenVGDB](https://github.com/OpenVGDB/OpenVGDB), the game database OpenEmu
+    uses. It is downloaded once (9 MB), and only its Game Boy Advance entries are kept;
+  - box art from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance).
+  Games that aren't listed, such as homebrew, keep their file name and get a plain cover.
+- **Covers are cached.** Each cover is downloaded once and kept, even when you delete the game,
+  so adding it again shows the cover straight away.
+- **Context menu.** Right-click a game to **Open** it, **Pause** or **Resume** it, **Stop**
+  it, **Show Original in Finder**, or **Delete from Library…**. Deleting removes only
+  SwiftAdvance's copy. Your original file, your saves and the cover are kept.
+
+Downloads are checked before use: covers must decode as images and are stored as PNG, and the
+database is opened read-only and read as text.
 
 ## Cheats
 
@@ -157,6 +186,7 @@ same. Turn such codes on only while you use them.
 | Clock settings | `<rom name>.rtc` next to the save; holds the offset of a time set in the game |
 | Save states | `~/Library/Application Support/SwiftAdvance/States/<rom name>.ss1`–`.ss9` |
 | Cheats | `~/Library/Application Support/SwiftAdvance/Cheats/<rom name>.json` |
+| Library | `~/Library/Application Support/SwiftAdvance/Library/`: `library.json` (the list), `ROMs/<sha1>/<rom file>` (the copies), `Covers/<sha1>.png` (cached covers), `games.json` (game titles) |
 
 ## Command-line runner
 
@@ -225,7 +255,8 @@ Sources/AdvanceCore     emulator library (no UI)
   Cartridge/            ROM loading, save-type detection, SRAM/Flash/EEPROM, GPIO and clock
   BIOS/                 high-level BIOS, sound driver and BIOS image loading
   GBA.swift             top level: frame loop, save states
-Sources/SwiftAdvance    AppKit app: window, Metal view, audio, input, settings
+Sources/AdvanceLibrary  game library: ROM copies, game database, cover cache
+Sources/SwiftAdvance    AppKit app: windows, Metal view, audio, input, settings
 Sources/AdvanceCLI      headless runner (advance-cli)
 Tests/                  XCTest suites and assembly test ROMs (Tests/roms/*.s)
 scripts/                app bundling, ROM assembly and test-ROM helpers
@@ -240,13 +271,17 @@ docs/images/            README images
 swift test
 ```
 
-This runs **53 unit tests**. Each assembles a small ARM/Thumb program with Xcode's clang
-(armv4t) and checks one area:
+This runs **63 unit tests**. The 53 emulator tests each assemble a small ARM/Thumb program
+with Xcode's clang (armv4t) and check one area:
 - CPU semantics, interrupts, timers and DMA;
 - BIOS calls, including the sound driver;
 - save memory, the real-time clock and save states;
 - cheat parsing, decryption, format detection and application;
 - rendering and audio.
+
+The 10 library tests check reading the game database, cover names and the cover cache, and
+that the library copies ROMs, lists each game once, rejects non-ROM files, and keeps the
+original file and cover when a game is deleted.
 
 `scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
 `Tests/roms/demo.s` is the demo in the screenshot above.
@@ -287,6 +322,8 @@ naming, Littleroot Town and Route 101 to the first battle. Checked along the way
   in small details.
 - MultiBoot and HardReset (SWI 0x25, 0x26) are not implemented in high-level mode.
 - Link cable and serial I/O are not emulated.
+- Saves, states and cheats are named after the ROM's file name, so two different games with the
+  same file name (say, two files called `rom.gba`) share them. Rename one before adding it.
 - The cheat encryption keys follow community documentation, and the GameShark v1/v2 key
   matches mGBA's. The CodeBreaker button condition has not been checked against a real device.
 - Action Replay MAX pointer, slowdown, button and "turn codes off" codes, and encryption key
