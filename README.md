@@ -84,14 +84,21 @@ states, rendering and audio.
 `scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
 `Tests/roms/demo.s` is an interactive demo with a movable square and a beep on A.
 
-Public test-ROM suites (jsmolka's gba-tests, armwrestler, the mGBA suite) have not been run
-yet. Track the results here once they are:
+Public test ROMs are data files, not part of the repository. Put them under
+`testroms/downloads/` (gitignored) and run `scripts/run-test-roms.sh`, which runs each ROM
+for 300 frames and writes its last screen to `.build/test-rom-results/`. Results as of
+December 2026:
 
 | Suite | Result |
 | --- | --- |
-| gba-tests: arm / thumb / memory / bios / ppu / save | not run |
-| armwrestler | not run |
-| mGBA suite | not run |
+| [gba-tests](https://github.com/jsmolka/gba-tests): arm, thumb, memory, bios, nes, unsafe | pass |
+| gba-tests save: sram, flash64, flash128, none | pass |
+| gba-tests ppu: hello, shades, stripes | render as expected (visual check) |
+| [armwrestler](https://github.com/destoer/armwrestler-gba-fixed): ARM ALU 1-2, ARM LDR/STR 1-2, ARM LDM/STM, Thumb ALU, Thumb LDR/STR, Thumb LDM/STM | all OK |
+| mGBA suite | not run: it has no prebuilt ROM and building it needs devkitARM |
+
+armwrestler is menu driven. `advance-cli` can press buttons, e.g. `--press start@40+3`
+opens the first test and adding `--press start@100+3` shows its second page.
 
 ## Known limitations
 
