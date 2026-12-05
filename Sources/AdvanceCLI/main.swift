@@ -26,6 +26,8 @@ struct Options {
     var dumpIO = false
     var wav: URL?
     var hide: Set<Int> = []
+    var cheats: [String] = []
+    var peek: [UInt32] = []
 }
 
 func usage() -> Never {
@@ -52,6 +54,9 @@ func usage() -> Never {
       --state-out FILE    write a save state at the end
       --rtc TIME          start the cartridge clock at TIME (yyyy-MM-ddTHH:mm:ss) and advance
                           it with emulated time, for repeatable runs
+      --cheat CODE        apply a CodeBreaker or GameShark v1/v2 cheat; separate its lines
+                          with ";", e.g. "82025D5A 0063"; may be repeated
+      --peek ADDR         print the halfword at ADDR (hex) at the end; may be repeated
     """)
     exit(2)
 }
@@ -128,6 +133,11 @@ func parse() -> Options {
             o.presses.append(press(keys: parts[0], from: timing.first.map(integer) ?? 0,
                                    length: timing.count > 1 ? timing[1] : nil))
         case "--input": o.presses += loadScript(URL(fileURLWithPath: value()))
+        case "--cheat": o.cheats.append(value())
+        case "--peek":
+            let text = value()
+            let digits = text.hasPrefix("0x") || text.hasPrefix("0X") ? String(text.dropFirst(2)) : text
+            o.peek.append(UInt32(digits, radix: 16) ?? { fail("bad address \(text)") }())
         case "--save": o.save = URL(fileURLWithPath: value())
         case "--state-in": o.stateIn = URL(fileURLWithPath: value())
         case "--state-out": o.stateOut = URL(fileURLWithPath: value())
@@ -247,6 +257,9 @@ do {
         backup.load([UInt8](data))
     }
     gba.hiddenLayers = options.hide
+    gba.cheats = options.cheats.enumerated().map { index, text in
+        do { return try CheatCode(text) } catch { fail("cheat \(index + 1): \(error)") }
+    }
     if let url = options.stateIn { try gba.loadState([UInt8](Data(contentsOf: url))) }
     if let start = options.rtc, let rtc = cart.gpio?.rtc {
         let firstFrame = gba.frameCount
@@ -289,6 +302,7 @@ do {
         for (i, v) in state.registers.enumerated() { print(String(format: "r%-2d %08x", i, v), terminator: i % 4 == 3 ? "\n" : "   ") }
         print(String(format: "cpsr %08x  halted %@", state.cpsr, state.halted ? "yes" : "no"))
     }
+    for address in options.peek { print(String(format: "%08x: %04x", address, gba.peek16(address))) }
     if options.dumpIO { dumpIO(gba) }
     if options.dumpOAM { dumpOAM(gba) }
     if let png = options.png {
