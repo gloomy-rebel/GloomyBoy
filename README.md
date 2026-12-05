@@ -16,8 +16,13 @@ AppKit, Metal, AVFoundation and GameController. It uses no third-party libraries
   cascade, interrupts and the keypad interrupt.
 - **Saves:** SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM. Saves
   are written to disk automatically.
+- **Cartridge clock:** the Seiko S-3511 real-time clock on the GPIO port, used by Pokémon
+  Ruby, Sapphire and Emerald. It follows the Mac's clock; a time the game sets is kept as an
+  offset in `<rom name>.rtc` next to the save.
 - **BIOS:** a built-in high-level BIOS replaces the software interrupts, including
-  decompression, CpuSet, affine setup, division and square root, ArcTan, IntrWait and Halt.
+  decompression, CpuSet, affine setup, division and square root, ArcTan, IntrWait and Halt,
+  and the BIOS sound driver (music players, sequencer, Direct Sound mixer with envelopes and
+  reverb, and the jump list games call into).
   You can also supply your own 16 KB BIOS dump in Settings and optionally watch its intro.
 - **App:** save states (9 slots), fast-forward (hold Tab or the right trigger, or toggle with
   ⌘F), 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent
@@ -67,6 +72,7 @@ Sources/AdvanceCore     emulator library (no UI)
   GBA.swift             top level: frame loop, save states
 Sources/SwiftAdvance    AppKit app: window, Metal view, audio, input, settings
 Sources/AdvanceCLI      headless runner: advance-cli rom.gba --frames N --png out.png --bench
+                        (also input scripts, saves, states, a fixed clock, WAV and debug dumps)
 Tests/                  XCTest suites and assembly test ROMs (Tests/roms/*.s)
 scripts/                app bundling and ROM assembly helpers
 ```
@@ -77,9 +83,9 @@ it runs at about 10× real time on an M3 Pro.
 
 ## Testing
 
-`swift test` runs 24 tests. They assemble small ARM/Thumb programs with Xcode's clang
-(armv4t) and check CPU semantics, interrupts, timers, DMA, BIOS calls, save memory, save
-states, rendering and audio.
+`swift test` runs 35 tests. They assemble small ARM/Thumb programs with Xcode's clang
+(armv4t) and check CPU semantics, interrupts, timers, DMA, BIOS calls (including the sound
+driver), save memory, the real-time clock, save states, rendering and audio.
 
 `scripts/asm-rom.py file.s out.gba` builds a ROM from an assembly file. For example,
 `Tests/roms/demo.s` is an interactive demo with a movable square and a beep on A.
@@ -100,11 +106,22 @@ December 2026:
 armwrestler is menu driven. `advance-cli` can press buttons, e.g. `--press start@40+3`
 opens the first test and adding `--press start@100+3` shows its second page.
 
+### Tested games
+
+Pokémon Emerald was played with `advance-cli` input scripts from boot through the intro,
+naming, Littleroot Town and Route 101 to the first battle. Checked along the way:
+- graphics, music and sound effects;
+- setting the clock (no "internal battery has run dry" message);
+- saving in game, then continuing from the 128 KB Flash save after a restart.
+
+It runs at about 470 frames per second (7.9× real time) on an M3 Pro.
+
 ## Known limitations
 
-- Cartridge real-time clock (used by some Pokémon games) and other GPIO hardware (rumble,
-  solar and tilt sensors) are not emulated.
+- GPIO hardware other than the clock (rumble, solar and tilt sensors) is not emulated.
 - The prefetch buffer and DMA timing are approximate. Timing-sensitive test ROMs may fail.
-- The BIOS sound-driver calls (SWI 0x1A–0x1E, 0x20–0x2A) are ignored in high-level mode;
-  games that rely on them need a BIOS dump.
+- The high-level BIOS sound driver reimplements the BIOS's music-player engine and is
+  checked only by unit tests: no tested game uses it, because most games (Emerald included)
+  carry their own copy. Its mixing may differ from the real BIOS in small details.
+- MultiBoot and HardReset (SWI 0x25, 0x26) are not implemented in high-level mode.
 - Link cable and serial I/O are not emulated.
