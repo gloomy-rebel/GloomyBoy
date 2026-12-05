@@ -48,6 +48,8 @@ public final class GBA {
         apu.dma = dma
         timers.apu = apu
         cpu.hle = hle
+        hle?.cpu = cpu
+        hle?.runGuest = { [unowned self] address, budget in self.runNested(until: address, budget: budget) }
 
         let image = bios ?? HLEBios.stubImage()
         image.withUnsafeBytes { bus.bios.copyMemory(from: $0.baseAddress!, byteCount: BIOSImage.size) }
@@ -99,19 +101,42 @@ public final class GBA {
                     if irq.halted { break }
                 }
             }
-            while let (kind, time) = scheduler.popDue() {
-                switch kind {
-                case .ppu: ppu.event(at: time)
-                case .timer0: timers.overflowEvent(0, at: time)
-                case .timer1: timers.overflowEvent(1, at: time)
-                case .timer2: timers.overflowEvent(2, at: time)
-                case .timer3: timers.overflowEvent(3, at: time)
-                case .apuSample: apu.sampleEvent(at: time)
-                case .apuSequencer: apu.sequencerEvent(at: time)
-                }
-            }
+            dispatchDueEvents()
         }
         frameCount += 1
+    }
+
+    private func dispatchDueEvents() {
+        while let (kind, time) = scheduler.popDue() {
+            switch kind {
+            case .ppu: ppu.event(at: time)
+            case .timer0: timers.overflowEvent(0, at: time)
+            case .timer1: timers.overflowEvent(1, at: time)
+            case .timer2: timers.overflowEvent(2, at: time)
+            case .timer3: timers.overflowEvent(3, at: time)
+            case .apuSample: apu.sampleEvent(at: time)
+            case .apuSequencer: apu.sequencerEvent(at: time)
+            }
+        }
+    }
+
+    /// Runs game code from inside a high-level BIOS call until it reaches `address` in ARM
+    /// state, for at most `budget` instructions. Events and interrupts are handled as in
+    /// `runFrame`; a frame that completes meanwhile is still reported by `runFrame`.
+    private func runNested(until address: UInt32, budget: Int) -> Bool {
+        var remaining = budget
+        while !(cpu.currentInstructionAddress == address && !cpu.thumb) {
+            guard remaining > 0 else { return false }
+            remaining -= 1
+            if irq.halted {
+                scheduler.skipToNextEvent()
+            } else {
+                if irq.irqLine && !cpu.irqDisabled { cpu.serviceIRQ() }
+                cpu.step()
+            }
+            if scheduler.now >= scheduler.nextTime { dispatchDueEvents() }
+        }
+        return true
     }
 
     /// The last completed frame: 240x160 BGRA pixels.

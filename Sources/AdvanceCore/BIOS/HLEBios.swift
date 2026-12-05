@@ -9,6 +9,11 @@ final class HLEBios {
     unowned(unsafe) let scheduler: Scheduler
     /// True while an IntrWait is waiting (the SWI re-executes until its flags arrive).
     private var waiting = false
+    /// The CPU, for running game code the sound driver calls back into.
+    weak var cpu: CPU?
+    /// Runs the CPU until it reaches the given address or executes the given number of
+    /// instructions, handling events and interrupts as usual. Returns whether it got there.
+    var runGuest: ((_ until: UInt32, _ budget: Int) -> Bool)?
 
     init(bus: Bus, irq: InterruptController, scheduler: Scheduler) {
         self.bus = bus
@@ -41,17 +46,18 @@ final class HLEBios {
         // Reset: jump to the cartridge.
         words[0x150 / 4] = 0xE3A0_E302  // mov lr, #0x08000000
         words[0x154 / 4] = 0xE12F_FF1E  // bx lr
+        addSoundStubs(&words)
         return words.flatMap { w in (0..<4).map { UInt8(truncatingIfNeeded: w >> ($0 * 8)) } }
     }
 
     // MARK: - Memory helpers (untimed)
 
-    private func r8(_ a: UInt32) -> UInt8 { bus.load8(a) }
-    private func r16(_ a: UInt32) -> UInt16 { bus.load16(a & ~1) }
-    private func r32(_ a: UInt32) -> UInt32 { bus.load32(a & ~3) }
-    private func w8(_ a: UInt32, _ v: UInt8) { bus.store8(a, v) }
-    private func w16(_ a: UInt32, _ v: UInt16) { bus.store16(a & ~1, v) }
-    private func w32(_ a: UInt32, _ v: UInt32) { bus.store32(a & ~3, v) }
+    func r8(_ a: UInt32) -> UInt8 { bus.load8(a) }
+    func r16(_ a: UInt32) -> UInt16 { bus.load16(a & ~1) }
+    func r32(_ a: UInt32) -> UInt32 { bus.load32(a & ~3) }
+    func w8(_ a: UInt32, _ v: UInt8) { bus.store8(a, v) }
+    func w16(_ a: UInt32, _ v: UInt16) { bus.store16(a & ~1, v) }
+    func w32(_ a: UInt32, _ v: UInt32) { bus.store32(a & ~3, v) }
 
     // MARK: - Dispatch
 
@@ -97,8 +103,12 @@ final class HLEBios {
             let base = Double(r32(r[0] &+ 4))
             let exponent = (180.0 - Double(r[1]) - Double(r[2]) / 256.0) / 12.0
             r[0] = UInt32(clamping: Int64(base / pow(2.0, exponent)))
+        case 0x27:
+            // CustomHalt: r2 goes to HALTCNT.
+            bus.store8(0x0400_0301, UInt8(truncatingIfNeeded: r[2]))
         default:
-            break // Sound driver calls and unknown numbers are ignored.
+            // The sound driver; MultiBoot, HardReset and unknown numbers are ignored.
+            _ = handleSound(number, cpu: cpu)
         }
         return true
     }
