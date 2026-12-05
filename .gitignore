@@ -1,0 +1,13 @@
+.build/
+.swiftpm/
+*.app
+.DS_Store
+xcuserdata/
+# User-supplied game data never goes in the repo
+*.gba
+*.agb
+*.bin
+*.sav
+*.state
+*.ss[0-9]
+testroms/
