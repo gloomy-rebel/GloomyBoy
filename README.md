@@ -44,7 +44,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Saves** | SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM and written to disk automatically |
 | **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port (Pokémon Ruby, Sapphire and Emerald), following the Mac's clock |
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
-| **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad and left stick, triggers as buttons, and every control remappable by pressing the button you want |
+| **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad or a stick, triggers as buttons, and every control remappable by pressing the button you want; inputs you haven't chosen are ignored, so a drifting stick can't move you |
 | **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
 
@@ -83,7 +83,7 @@ PlayStation DualShock 4 and DualSense, and MFi controllers.
 | A / B | **B** / **A** |
 | L / R | **LB** / **RB** |
 | Start / Select | **Menu** (☰) / **View** (⧉) |
-| D-pad | D-pad or left stick |
+| D-pad | D-pad |
 | Fast-forward (hold) | **RT** |
 
 The buttons follow the GBA's layout: the right face button is A and the bottom one is B, as
@@ -94,8 +94,12 @@ on the real console. Other controllers use the same positions.
 Open **Settings**, click a control in the **Controller** column, and press the button you
 want: a face button, shoulder, trigger, D-pad direction or stick direction. Press
 <kbd>Esc</kbd> to cancel. Each input does one thing, so binding it takes it from wherever it
-was used before. **Left stick also moves** keeps the stick working as a D-pad whatever the
-directions are bound to, and **Restore Default Controller Buttons** brings back the layout above.
+was used before. **Restore Default Controller Buttons** brings back the layout above.
+
+Only the inputs listed in the Controller column control the game. Everything else on the
+controller is ignored, so a stick that drifts or gets bumped can't move your character. To
+move with the left stick instead of the D-pad, click each direction and push the stick that
+way.
 
 > [!NOTE]
 > Controllers work while SwiftAdvance is the active app. The Xbox button is reserved by macOS.
@@ -107,7 +111,7 @@ directions are bound to, and **Restore Default Controller Buttons** brings back 
 | A / B | <kbd>X</kbd> / <kbd>Z</kbd> | B / A |
 | L / R | <kbd>A</kbd> / <kbd>S</kbd> | LB / RB |
 | Start / Select | <kbd>Return</kbd> / <kbd>Delete</kbd> | Menu / View |
-| D-pad | arrow keys | D-pad or left stick |
+| D-pad | arrow keys | D-pad |
 | Fast-forward (hold) | <kbd>Tab</kbd> | RT |
 
 Keys can be changed in **Settings**; for controllers, see [Game controllers](#-game-controllers).
