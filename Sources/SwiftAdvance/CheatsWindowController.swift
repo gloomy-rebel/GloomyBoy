@@ -79,7 +79,7 @@ final class CheatsWindowController: NSWindowController, NSTableViewDataSource, N
         editButton.action = #selector(editCheat(_:))
         editButton.controlSize = .small
 
-        let note = NSTextField(labelWithString: "CodeBreaker and GameShark v1/v2 codes")
+        let note = NSTextField(labelWithString: "CodeBreaker, GameShark and Action Replay codes")
         note.font = .systemFont(ofSize: 11)
         note.textColor = .secondaryLabelColor
         note.lineBreakMode = .byTruncatingTail
@@ -272,7 +272,7 @@ private final class CheatEditor: NSObject, NSTextViewDelegate, NSTextFieldDelega
         codeView.isVerticallyResizable = true
         codeView.textContainer?.widthTracksTextView = true
 
-        let hint = NSTextField(wrappingLabelWithString: "One code per line: XXXXXXXX YYYY (CodeBreaker) or XXXXXXXX YYYYYYYY (GameShark v1/v2). Lines starting with # are comments.")
+        let hint = NSTextField(wrappingLabelWithString: "One code per line: XXXXXXXX YYYY (CodeBreaker) or XXXXXXXX YYYYYYYY (GameShark v1/v2 or Action Replay MAX, told apart automatically). Lines starting with # are comments.")
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
 
@@ -324,8 +324,7 @@ private final class CheatEditor: NSObject, NSTextViewDelegate, NSTextFieldDelega
         }
         do {
             let cheat = try CheatCode(code)
-            let format = cheat.format == .codeBreaker ? "CodeBreaker" : "GameShark v1/v2"
-            status.stringValue = "✓ \(format) code"
+            status.stringValue = "✓ \(cheat.format.name) code"
             status.textColor = .systemGreen
             saveButton.isEnabled = true
         } catch {

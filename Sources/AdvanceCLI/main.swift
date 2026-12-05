@@ -54,8 +54,8 @@ func usage() -> Never {
       --state-out FILE    write a save state at the end
       --rtc TIME          start the cartridge clock at TIME (yyyy-MM-ddTHH:mm:ss) and advance
                           it with emulated time, for repeatable runs
-      --cheat CODE        apply a CodeBreaker or GameShark v1/v2 cheat; separate its lines
-                          with ";", e.g. "82025D5A 0063"; may be repeated
+      --cheat CODE        apply a CodeBreaker, GameShark v1/v2 or Action Replay MAX cheat;
+                          separate its lines with ";", e.g. "82025D5A 0063"; may be repeated
       --peek ADDR         print the halfword at ADDR (hex) at the end; may be repeated
     """)
     exit(2)
