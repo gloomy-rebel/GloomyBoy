@@ -7,7 +7,7 @@ public enum SaveStateError: Error, CustomStringConvertible {
     public var description: String {
         switch self {
         case .truncated: return "The save state is incomplete."
-        case .badMagic: return "The file is not a SwiftAdvance save state."
+        case .badMagic: return "The file is not a GloomyBoy save state."
         case .unsupportedVersion(let v): return "Save state version \(v) is not supported."
         case .wrongGame: return "The save state belongs to a different game."
         }

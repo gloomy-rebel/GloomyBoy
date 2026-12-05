@@ -1,4 +1,4 @@
-import AdvanceLibrary
+import GloomyBoyLibrary
 import AppKit
 import UniformTypeIdentifiers
 
@@ -166,7 +166,7 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
         guard let game = selectedGame, let window else { return }
         let alert = NSAlert()
         alert.messageText = "Delete “\(game.title)” from the Library?"
-        alert.informativeText = "This removes SwiftAdvance's copy of the game. Your original file, your saves and the game's cover stay where they are."
+        alert.informativeText = "This removes GloomyBoy's copy of the game. Your original file, your saves and the game's cover stay where they are."
         alert.addButton(withTitle: "Delete")
         alert.addButton(withTitle: "Cancel")
         alert.buttons[0].hasDestructiveAction = true

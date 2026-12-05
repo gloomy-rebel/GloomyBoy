@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import AppKit
 import GameController
 

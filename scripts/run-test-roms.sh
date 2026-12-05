@@ -8,9 +8,9 @@ cd "$(dirname "$0")/.."
 OUT="${1:-.build/test-rom-results}"
 PASS_HASH=bcc9594a2929d1e5
 mkdir -p "$OUT"
-swift build -c release --product advance-cli >/dev/null
+swift build -c release --product gloomyboy-cli >/dev/null
 for rom in testroms/downloads/**/*.gba(N); do
     name="${${rom:t}:r}"
-    hash=$(.build/release/advance-cli "$rom" --frames 300 --png "$OUT/$name.png" --hash | sed -n 's/^frame hash: //p')
+    hash=$(.build/release/gloomyboy-cli "$rom" --frames 300 --png "$OUT/$name.png" --hash | sed -n 's/^frame hash: //p')
     if [[ $hash == $PASS_HASH ]]; then print "PASS   $name"; else print "check  $name ($hash, see $OUT/$name.png)"; fi
 done

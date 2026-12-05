@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/icon.svg" width="128" height="128" alt="SwiftAdvance icon">
+<img src="docs/images/icon.svg" width="128" height="128" alt="GloomyBoy icon">
 
-# SwiftAdvance
+# GloomyBoy
 
 ### 🤖 One of the first fully playable Game Boy Advance emulators vibe-coded from scratch.
 
@@ -18,7 +18,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2EA44F)
 [![100% vibe-coded with Claude Code](https://img.shields.io/badge/100%25%20vibe--coded-Claude%20Code-D97757)](#-vibe-coded-from-scratch)
 
-<img src="docs/images/demo.png" width="720" alt="SwiftAdvance running the bundled demo ROM">
+<img src="docs/images/demo.png" width="720" alt="GloomyBoy running the bundled demo ROM">
 
 <sub>The bundled demo ROM (<code>Tests/roms/demo.s</code>): move the square with the D-pad, press A for a beep.</sub>
 
@@ -30,7 +30,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 - 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators made this way that plays commercial games like Pokémon Emerald.
 - 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
-- 📚 **Game library.** Add your games once and pick them from their box art. SwiftAdvance keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
+- 📚 **Game library.** Add your games once and pick them from their box art. GloomyBoy keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
@@ -50,12 +50,12 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
 | **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad or a stick, triggers as buttons, and every control remappable by pressing the button you want; inputs you haven't chosen are ignored, so a drifting stick can't move you |
 | **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
-| **Library** | A grid of your games with box art and official titles, matched by checksum against OpenVGDB and libretro-thumbnails; SwiftAdvance plays its own copy of each ROM; open, pause, stop and delete from a context menu |
+| **Library** | A grid of your games with box art and official titles, matched by checksum against OpenVGDB and libretro-thumbnails; GloomyBoy plays its own copy of each ROM; open, pause, stop and delete from a context menu |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
 
 ## 🤖 Vibe-coded from scratch
 
-SwiftAdvance is one of the first fully playable Game Boy Advance emulators written entirely by
+GloomyBoy is one of the first fully playable Game Boy Advance emulators written entirely by
 AI. All of its code was written by Claude in [Claude Code](https://claude.com/claude-code),
 directed by the author's prompts and working from public hardware documentation. It contains
 no code from other emulators and uses no third-party libraries, only Apple's frameworks.
@@ -70,7 +70,7 @@ no code from other emulators and uses no third-party libraries, only Apple's fra
 | BIOS | A high-level BIOS, so no BIOS dump is needed |
 | Cartridge | SRAM, Flash and EEPROM saves, and the real-time clock used by the Pokémon games |
 | App | Save states, fast-forward, scaling, controllers with remapping, cheats in three formats, and a game library with covers |
-| Tools | `advance-cli`, a headless runner used to test games with scripted input, screenshots and memory reads |
+| Tools | `gloomyboy-cli`, a headless runner used to test games with scripted input, screenshots and memory reads |
 
 **How it was checked**
 
@@ -81,7 +81,7 @@ no code from other emulators and uses no third-party libraries, only Apple's fra
   fades did nothing, so Emerald's main menu, which dims the options that aren't selected,
   showed no selected option.
 
-Other AI-built GBA emulators exist, so SwiftAdvance doesn't claim to be the first, but it is
+Other AI-built GBA emulators exist, so GloomyBoy doesn't claim to be the first, but it is
 one of the earliest to run a commercial game like Pokémon Emerald as a native, complete app.
 
 ## Getting started
@@ -89,13 +89,13 @@ one of the earliest to run a commercial game like Pokémon Emerald as a native, 
 **Requirements:** macOS 15 or later and Xcode 16 or later (Swift 6 toolchain).
 
 ```bash
-./scripts/build-app.sh                              # builds SwiftAdvance.app in the project root
-open SwiftAdvance.app
+./scripts/build-app.sh                              # builds GloomyBoy.app in the project root
+open GloomyBoy.app
 ```
 
-SwiftAdvance opens to its **Library**. Add games with the **+** button, by dropping .gba files on
+GloomyBoy opens to its **Library**. Add games with the **+** button, by dropping .gba files on
 the Library, or with **File › Open ROM…** (<kbd>⌘</kbd><kbd>O</kbd>), which also starts the game. Double-click
-a game to play it. `open -a SwiftAdvance.app game.gba` works too.
+a game to play it. `open -a GloomyBoy.app game.gba` works too.
 
 > [!NOTE]
 > No games or BIOS files are included. Use games and BIOS dumps you own.
@@ -111,7 +111,7 @@ PlayStation DualShock 4 and DualSense, and MFi controllers.
 1. Turn the controller on, then hold the **pair** button on its top edge until the Xbox logo
    flashes fast.
 2. On your Mac, choose it in **System Settings › Bluetooth**.
-3. Open a game and play. **SwiftAdvance › Settings** shows the controller as connected.
+3. Open a game and play. **GloomyBoy › Settings** shows the controller as connected.
 
 ### Default layout
 
@@ -139,7 +139,7 @@ move with the left stick instead of the D-pad, click each direction and push the
 way.
 
 > [!NOTE]
-> Controllers work while SwiftAdvance is the active app. The Xbox button is reserved by macOS.
+> Controllers work while GloomyBoy is the active app. The Xbox button is reserved by macOS.
 
 ## Controls
 
@@ -170,10 +170,10 @@ Keys can be changed in **Settings**; for controllers, see [Game controllers](#-g
 **Window › Library** (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd>) shows your games as a grid of covers. The game
 that is running is marked **Playing** or **Paused**.
 
-- **Your files stay yours.** Adding a game copies the ROM into SwiftAdvance, and the game plays
+- **Your files stay yours.** Adding a game copies the ROM into GloomyBoy, and the game plays
   from that copy. You can move or delete the file you downloaded; the game stays in the
   Library. The copy keeps the file's name, so saves, save states and cheats carry over.
-- **Real names and covers.** SwiftAdvance identifies each ROM by its SHA-1 checksum, not its
+- **Real names and covers.** GloomyBoy identifies each ROM by its SHA-1 checksum, not its
   file name, so `emerald.gba` shows as **Pokémon: Emerald Version**, in the Library and in the
   game window's title. Both come from free public sources that need no account or API key:
   - titles from [OpenVGDB](https://github.com/OpenVGDB/OpenVGDB), the game database OpenEmu
@@ -183,7 +183,7 @@ that is running is marked **Playing** or **Paused**.
 - **Covers are cached.** Each cover is downloaded once and kept, even when you delete the game,
   so adding it again shows the cover straight away.
 - **Context menu.** Right-click a game to **Open** it, **Pause** or **Resume** it, **Stop**
-  it, or **Delete from Library…**. Deleting removes only SwiftAdvance's copy. Your original file, your saves and the cover are kept.
+  it, or **Delete from Library…**. Deleting removes only GloomyBoy's copy. Your original file, your saves and the cover are kept.
 
 Downloads are checked before use: covers must decode as images and are stored as PNG, and the
 database is opened read-only and read as text.
@@ -215,11 +215,11 @@ same. Turn such codes on only while you use them.
 
 | What | Where |
 | --- | --- |
-| Battery saves | `~/Library/Application Support/SwiftAdvance/Saves/<SHA-1>.sav` (raw, compatible with other emulators) |
+| Battery saves | `~/Library/Application Support/GloomyBoy/Saves/<SHA-1>.sav` (raw, compatible with other emulators) |
 | Clock settings | `<SHA-1>.rtc` next to the save; holds the offset of a time set in the game |
-| Save states | `~/Library/Application Support/SwiftAdvance/States/<SHA-1>.ss1`–`.ss9` |
-| Cheats | `~/Library/Application Support/SwiftAdvance/Cheats/<SHA-1>.json` |
-| Library | `~/Library/Application Support/SwiftAdvance/Library/`: `library.json` (the list), `ROMs/<sha1>/<rom file>` (the copies), `Covers/<sha1>.png` (cached covers), `games.json` (game titles) |
+| Save states | `~/Library/Application Support/GloomyBoy/States/<SHA-1>.ss1`–`.ss9` |
+| Cheats | `~/Library/Application Support/GloomyBoy/Cheats/<SHA-1>.json` |
+| Library | `~/Library/Application Support/GloomyBoy/Library/`: `library.json` (the list), `ROMs/<sha1>/<rom file>` (the copies), `Covers/<sha1>.png` (cached covers), `games.json` (game titles) |
 
 `<SHA-1>` is the ROM's SHA-1 checksum, the same ID the Library uses, so these files follow the
 game rather than its file name. If you delete a game and add it again under another name, it
@@ -228,18 +228,18 @@ renamed the first time the new version starts.
 
 ## Command-line runner
 
-`advance-cli` runs games headless, for testing, debugging and benchmarks.
+`gloomyboy-cli` runs games headless, for testing, debugging and benchmarks.
 
 ```bash
-swift build -c release --product advance-cli
-.build/release/advance-cli game.gba --frames 600 --png out.png --bench
+swift build -c release --product gloomyboy-cli
+.build/release/gloomyboy-cli game.gba --frames 600 --png out.png --bench
 ```
 
 <details>
 <summary><b>All options</b></summary>
 
 ```text
-usage: advance-cli <rom.gba> [options]
+usage: gloomyboy-cli <rom.gba> [options]
   --frames N          frames to run (default 60)
   --png FILE          write the last frame as a PNG
   --png-every N DIR   also write every Nth frame to DIR/frame-NNNNN.png
@@ -284,21 +284,21 @@ inside the call, just like the real BIOS.
 <summary><b>Source layout</b></summary>
 
 ```
-Sources/AdvanceCore     emulator library (no UI)
-  CPU/                  ARM7TDMI: core state, ARM and Thumb instruction sets
-  Memory/Bus.swift      memory map, I/O dispatch, wait states
-  Video/PPU.swift       timing and scanline renderer
-  Audio/                PSG channels, FIFOs, mixer, lock-free audio ring buffer
-  System/               scheduler, DMA, timers, interrupts, keypad, save-state I/O
-  Cartridge/            ROM loading, save-type detection, SRAM/Flash/EEPROM, GPIO and clock
-  BIOS/                 high-level BIOS, sound driver and BIOS image loading
-  GBA.swift             top level: frame loop, save states
-Sources/AdvanceLibrary  game library: ROM copies, game database, cover cache
-Sources/SwiftAdvance    AppKit app: windows, Metal view, audio, input, settings
-Sources/AdvanceCLI      headless runner (advance-cli)
-Tests/                  XCTest suites and assembly test ROMs (Tests/roms/*.s)
-scripts/                app bundling, ROM assembly and test-ROM helpers
-docs/images/            README images
+Sources/GloomyBoyCore     emulator library (no UI)
+  CPU/                    ARM7TDMI: core state, ARM and Thumb instruction sets
+  Memory/Bus.swift        memory map, I/O dispatch, wait states
+  Video/PPU.swift         timing and scanline renderer
+  Audio/                  PSG channels, FIFOs, mixer, lock-free audio ring buffer
+  System/                 scheduler, DMA, timers, interrupts, keypad, save-state I/O
+  Cartridge/              ROM loading, save-type detection, SRAM/Flash/EEPROM, GPIO and clock
+  BIOS/                   high-level BIOS, sound driver and BIOS image loading
+  GBA.swift               top level: frame loop, save states
+Sources/GloomyBoyLibrary  game library: ROM copies, game database, cover cache
+Sources/GloomyBoy         AppKit app: windows, Metal view, audio, input, settings
+Sources/GloomyBoyCLI      headless runner (gloomyboy-cli)
+Tests/                    XCTest suites and assembly test ROMs (Tests/roms/*.s)
+scripts/                  app bundling, ROM assembly and test-ROM helpers
+docs/images/              README images
 ```
 
 </details>
@@ -345,7 +345,7 @@ armwrestler is menu driven: `--press start@40+3` opens the first test, and addin
 
 ### Tested games
 
-**Pokémon Emerald** was played with `advance-cli` input scripts from boot through the intro,
+**Pokémon Emerald** was played with `gloomyboy-cli` input scripts from boot through the intro,
 naming, Littleroot Town and Route 101 to the first battle. Checked along the way:
 - graphics, music and sound effects;
 - setting the clock, with no "internal battery has run dry" message;
@@ -369,5 +369,5 @@ naming, Littleroot Town and Route 101 to the first battle. Checked along the way
 
 ## Legal
 
-SwiftAdvance is not affiliated with or endorsed by Nintendo. Game Boy Advance is a trademark
+GloomyBoy is not affiliated with or endorsed by Nintendo. Game Boy Advance is a trademark
 of Nintendo. Use only games and BIOS dumps you own.

@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import AppKit
 
 /// One saved cheat. The list for a game lives in `Cheats/<rom name>.json`.

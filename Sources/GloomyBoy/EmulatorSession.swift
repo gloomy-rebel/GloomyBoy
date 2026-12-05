@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import Foundation
 import Synchronization
 
@@ -51,7 +51,7 @@ final class EmulatorSession: @unchecked Sendable {
     private let commandLock = NSLock()
     private var commands: [() -> Void] = []
     private let finished = DispatchSemaphore(value: 0)
-    private let ioQueue = DispatchQueue(label: "rebel.gloomy.SwiftAdvance.saves", qos: .utility)
+    private let ioQueue = DispatchQueue(label: "rebel.gloomy.GloomyBoy.saves", qos: .utility)
 
     init(romURL: URL, fileKey: String, displayTitle: String? = nil, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
         self.romURL = romURL
@@ -182,7 +182,7 @@ final class EmulatorSession: @unchecked Sendable {
     func start() {
         runningFlag.store(true, ordering: .relaxed)
         let thread = Thread { [self] in run() }
-        thread.name = "SwiftAdvance emulation"
+        thread.name = "GloomyBoy emulation"
         thread.qualityOfService = .userInteractive
         thread.start()
     }

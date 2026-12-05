@@ -1,5 +1,5 @@
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 final class InterruptTests: XCTestCase {
     /// VBlank IRQ through the HLE BIOS dispatcher, with VBlankIntrWait in a loop.

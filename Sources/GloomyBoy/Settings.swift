@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import Foundation
 import GameController
 
@@ -200,10 +200,10 @@ enum Settings {
         recentROMs = list
     }
 
-    /// ~/Library/Application Support/SwiftAdvance/<name>, created on demand.
+    /// ~/Library/Application Support/GloomyBoy/<name>, created on demand.
     static func supportDirectory(_ name: String) -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("SwiftAdvance").appendingPathComponent(name)
+        let dir = base.appendingPathComponent("GloomyBoy").appendingPathComponent(name)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

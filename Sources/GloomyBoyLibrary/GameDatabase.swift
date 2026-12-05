@@ -109,7 +109,7 @@ public struct GameDatabase: Sendable {
     /// Downloads OpenVGDB, keeps its GBA entries and writes them to `indexURL`. The zip and the
     /// 42 MB database are deleted afterwards.
     public static func download(to indexURL: URL, session: URLSession = .shared) async throws -> GameDatabase {
-        let work = FileManager.default.temporaryDirectory.appendingPathComponent("SwiftAdvance-OpenVGDB-\(UUID().uuidString)")
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("GloomyBoy-OpenVGDB-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 

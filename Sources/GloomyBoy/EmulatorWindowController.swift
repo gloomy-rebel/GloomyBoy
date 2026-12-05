@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import AppKit
 
 /// The main window: the game view plus a placeholder and transient status messages.
@@ -15,7 +15,7 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
         let rect = NSRect(x: 0, y: 0, width: CGFloat(PPU.width) * scale, height: CGFloat(PPU.height) * scale)
         let window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
-        window.title = "SwiftAdvance"
+        window.title = "GloomyBoy"
         window.contentAspectRatio = NSSize(width: 3, height: 2)
         window.contentMinSize = NSSize(width: PPU.width, height: PPU.height)
         window.collectionBehavior = [.fullScreenPrimary]
@@ -65,7 +65,7 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
     func show(session: EmulatorSession?) {
         gameView.session = session
         placeholder.isHidden = session != nil
-        window?.title = session?.displayTitle ?? "SwiftAdvance"
+        window?.title = session?.displayTitle ?? "GloomyBoy"
         window?.representedURL = session?.romURL
         window?.makeFirstResponder(gameView)
     }

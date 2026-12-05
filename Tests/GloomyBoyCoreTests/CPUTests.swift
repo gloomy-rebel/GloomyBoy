@@ -1,5 +1,5 @@
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 final class ARMTests: XCTestCase {
     func testArithmeticFlags() throws {

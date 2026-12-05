@@ -1,5 +1,5 @@
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 /// The high-level BIOS sound driver, driven the way games use it: init and mode SWIs once, then
 /// VSync and Main every frame from a VBlank loop.

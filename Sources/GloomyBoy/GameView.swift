@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import AppKit
 import MetalKit
 
@@ -52,7 +52,7 @@ final class GameView: MTKView, MTKViewDelegate {
             desc.colorAttachments[0].pixelFormat = colorPixelFormat
             pipeline = try device.makeRenderPipelineState(descriptor: desc)
         } catch {
-            NSLog("SwiftAdvance: Metal setup failed: \(error)")
+            NSLog("GloomyBoy: Metal setup failed: \(error)")
         }
 
         let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: PPU.width, height: PPU.height, mipmapped: false)

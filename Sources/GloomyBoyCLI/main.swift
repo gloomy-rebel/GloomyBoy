@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -32,7 +32,7 @@ struct Options {
 
 func usage() -> Never {
     print("""
-    usage: advance-cli <rom.gba> [options]
+    usage: gloomyboy-cli <rom.gba> [options]
       --frames N          frames to run (default 60)
       --png FILE          write the last frame as a PNG
       --png-every N DIR   also write every Nth frame to DIR/frame-NNNNN.png

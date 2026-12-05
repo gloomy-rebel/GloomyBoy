@@ -1,4 +1,4 @@
-import AdvanceCore
+import GloomyBoyCore
 import AppKit
 
 /// Settings: keyboard and controller bindings, BIOS, audio and fast-forward.

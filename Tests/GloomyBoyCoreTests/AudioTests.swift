@@ -1,5 +1,5 @@
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 final class AudioTests: XCTestCase {
     private func drain(_ gba: GBA) -> [Float] {

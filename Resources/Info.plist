@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>SwiftAdvance</string>
+    <string>GloomyBoy</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>rebel.gloomy.SwiftAdvance</string>
+    <string>rebel.gloomy.GloomyBoy</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>SwiftAdvance</string>
+    <string>GloomyBoy</string>
     <key>CFBundleDisplayName</key>
-    <string>SwiftAdvance</string>
+    <string>GloomyBoy</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -43,7 +43,7 @@
             <string>Alternate</string>
             <key>LSItemContentTypes</key>
             <array>
-                <string>rebel.gloomy.swiftadvance.gba-rom</string>
+                <string>rebel.gloomy.gloomyboy.gba-rom</string>
             </array>
         </dict>
     </array>
@@ -51,7 +51,7 @@
     <array>
         <dict>
             <key>UTTypeIdentifier</key>
-            <string>rebel.gloomy.swiftadvance.gba-rom</string>
+            <string>rebel.gloomy.gloomyboy.gba-rom</string>
             <key>UTTypeDescription</key>
             <string>Game Boy Advance ROM</string>
             <key>UTTypeConformsTo</key>

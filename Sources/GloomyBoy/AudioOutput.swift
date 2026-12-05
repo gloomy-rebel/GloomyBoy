@@ -1,5 +1,5 @@
 import AVFoundation
-import AdvanceCore
+import GloomyBoyCore
 
 /// Plays the emulator's 32768 Hz stereo stream through AVAudioEngine.
 final class AudioOutput {
@@ -40,7 +40,7 @@ final class AudioOutput {
 
     func start() {
         guard source != nil, !engine.isRunning else { return }
-        do { try engine.start() } catch { NSLog("SwiftAdvance: audio failed to start: \(error)") }
+        do { try engine.start() } catch { NSLog("GloomyBoy: audio failed to start: \(error)") }
     }
 
     func stop() { engine.pause() }

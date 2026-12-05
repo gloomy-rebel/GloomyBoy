@@ -1,5 +1,5 @@
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 final class CheatTests: XCTestCase {
     /// A program that keeps writing 0x1111 to 0x02000000 and otherwise idles in VBlank waits,

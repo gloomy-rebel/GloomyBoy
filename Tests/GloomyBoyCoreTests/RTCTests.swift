@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 /// Drives the cartridge clock the way games do: bit-banging GPIO pins through the bus.
 final class RTCTests: XCTestCase {

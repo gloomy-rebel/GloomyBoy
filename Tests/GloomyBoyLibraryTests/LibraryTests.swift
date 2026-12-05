@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 import XCTest
-@testable import AdvanceLibrary
+@testable import GloomyBoyLibrary
 
 final class LibraryTests: XCTestCase {
     private var folder: URL!

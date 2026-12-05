@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import AdvanceCore
+@testable import GloomyBoyCore
 
 /// Assembles ARM/Thumb source with Xcode's clang (armv4t) and returns the .text bytes.
 enum Assembler {

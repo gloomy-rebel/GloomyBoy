@@ -6,21 +6,21 @@ let coreSettings: [SwiftSetting] = [
 ]
 
 let package = Package(
-    name: "SwiftAdvance",
+    name: "GloomyBoy",
     platforms: [.macOS(.v15)],
     products: [
-        .library(name: "AdvanceCore", targets: ["AdvanceCore"]),
-        .library(name: "AdvanceLibrary", targets: ["AdvanceLibrary"]),
-        .executable(name: "SwiftAdvance", targets: ["SwiftAdvance"]),
-        .executable(name: "advance-cli", targets: ["AdvanceCLI"]),
+        .library(name: "GloomyBoyCore", targets: ["GloomyBoyCore"]),
+        .library(name: "GloomyBoyLibrary", targets: ["GloomyBoyLibrary"]),
+        .executable(name: "GloomyBoy", targets: ["GloomyBoy"]),
+        .executable(name: "gloomyboy-cli", targets: ["GloomyBoyCLI"]),
     ],
     targets: [
-        .target(name: "AdvanceCore", swiftSettings: coreSettings),
-        .target(name: "AdvanceLibrary", linkerSettings: [.linkedLibrary("sqlite3")]),
-        .executableTarget(name: "SwiftAdvance", dependencies: ["AdvanceCore", "AdvanceLibrary"]),
-        .executableTarget(name: "AdvanceCLI", dependencies: ["AdvanceCore"]),
-        .testTarget(name: "AdvanceCoreTests", dependencies: ["AdvanceCore"]),
-        .testTarget(name: "AdvanceLibraryTests", dependencies: ["AdvanceLibrary"]),
+        .target(name: "GloomyBoyCore", swiftSettings: coreSettings),
+        .target(name: "GloomyBoyLibrary", linkerSettings: [.linkedLibrary("sqlite3")]),
+        .executableTarget(name: "GloomyBoy", dependencies: ["GloomyBoyCore", "GloomyBoyLibrary"]),
+        .executableTarget(name: "GloomyBoyCLI", dependencies: ["GloomyBoyCore"]),
+        .testTarget(name: "GloomyBoyCoreTests", dependencies: ["GloomyBoyCore"]),
+        .testTarget(name: "GloomyBoyLibraryTests", dependencies: ["GloomyBoyLibrary"]),
     ],
     swiftLanguageModes: [.v5]
 )

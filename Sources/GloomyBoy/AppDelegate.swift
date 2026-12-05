@@ -1,5 +1,5 @@
-import AdvanceCore
-import AdvanceLibrary
+import GloomyBoyCore
+import GloomyBoyLibrary
 import AppKit
 import UniformTypeIdentifiers
 
@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         for move in library.migrateSaveFiles(saves: Settings.supportDirectory("Saves"),
                                              states: Settings.supportDirectory("States"),
                                              cheats: Settings.supportDirectory("Cheats")) {
-            NSLog("SwiftAdvance: renamed %@", move)
+            NSLog("GloomyBoy: renamed %@", move)
         }
         if let saved = try? GameDatabase.load(from: databaseURL) {
             database = saved
@@ -242,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 if let id = currentGameID, let game = library.game(id: id) { windowController.window?.title = game.title }
                 fetchMissingCovers()
             } catch {
-                NSLog("SwiftAdvance: \(error)")
+                NSLog("GloomyBoy: \(error)")
             }
         }
     }
@@ -260,7 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                     libraryWindow.reload()
                     updateLibraryState()
                 } catch {
-                    NSLog("SwiftAdvance: no cover for \(name): \(error)")
+                    NSLog("GloomyBoy: no cover for \(name): \(error)")
                 }
             }
         }
@@ -387,15 +387,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let main = NSMenu()
 
         let app = NSMenu()
-        app.addItem(item("About SwiftAdvance", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        app.addItem(item("About GloomyBoy", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         app.addItem(.separator())
         app.addItem(item("Settings…", #selector(showPreferences(_:)), ","))
         app.addItem(.separator())
-        app.addItem(item("Hide SwiftAdvance", #selector(NSApplication.hide(_:)), "h"))
+        app.addItem(item("Hide GloomyBoy", #selector(NSApplication.hide(_:)), "h"))
         app.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         app.addItem(item("Show All", #selector(NSApplication.unhideAllApplications(_:))))
         app.addItem(.separator())
-        app.addItem(item("Quit SwiftAdvance", #selector(NSApplication.terminate(_:)), "q"))
+        app.addItem(item("Quit GloomyBoy", #selector(NSApplication.terminate(_:)), "q"))
 
         let file = NSMenu(title: "File")
         file.addItem(item("Open ROM…", #selector(openDocument(_:)), "o"))
@@ -452,7 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         window.addItem(item("Library", #selector(showLibrary(_:)), "l", [.command, .shift]))
         NSApp.windowsMenu = window
 
-        for (title, menu) in [("SwiftAdvance", app), ("File", file), ("Edit", edit), ("Emulation", emu), ("View", view), ("Window", window)] {
+        for (title, menu) in [("GloomyBoy", app), ("File", file), ("Edit", edit), ("Emulation", emu), ("View", view), ("Window", window)] {
             let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             top.submenu = menu
             main.addItem(top)
