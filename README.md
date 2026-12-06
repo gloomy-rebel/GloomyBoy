@@ -4,7 +4,7 @@
 
 # GloomyBoy
 
-### 🤖 One of the first fully playable Game Boy Advance emulators vibe-coded from scratch.
+### 🤖 One of the first fully playable Game Boy Advance emulators in the world vibe-coded from scratch.
 
 **A Game Boy Advance emulator for macOS, written in pure Swift, entirely by AI.**<br>
 Play with your keyboard or a Bluetooth controller.
@@ -28,7 +28,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 ## Highlights
 
-- 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators made this way that plays commercial games like Pokémon Emerald.
+- 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators in the world made this way that plays commercial games like Pokémon Emerald.
 - 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
 - 📚 **Game library.** Add your games once and pick them from their box art. GloomyBoy keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
@@ -55,10 +55,11 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 ## 🤖 Vibe-coded from scratch
 
-GloomyBoy is one of the first fully playable Game Boy Advance emulators written entirely by
-AI. All of its code was written by Claude in [Claude Code](https://claude.com/claude-code),
-directed by the author's prompts and working from public hardware documentation. It contains
-no code from other emulators and uses no third-party libraries, only Apple's frameworks.
+GloomyBoy is one of the first fully playable Game Boy Advance emulators in the world written
+entirely by AI. All of its code was written by Claude in
+[Claude Code](https://claude.com/claude-code), directed by the author's prompts and working from
+public hardware documentation. It contains no code from other emulators and uses no third-party
+libraries, only Apple's frameworks.
 
 **What the AI built**
 
@@ -81,8 +82,9 @@ no code from other emulators and uses no third-party libraries, only Apple's fra
   fades did nothing, so Emerald's main menu, which dims the options that aren't selected,
   showed no selected option.
 
-Other AI-built GBA emulators exist, so GloomyBoy doesn't claim to be the first, but it is
-one of the earliest to run a commercial game like Pokémon Emerald as a native, complete app.
+Other AI-built GBA emulators exist, so GloomyBoy doesn't claim to be the first, but it is one of
+the earliest in the world to run a commercial game like Pokémon Emerald as a native, complete
+app.
 
 ## Getting started
 
