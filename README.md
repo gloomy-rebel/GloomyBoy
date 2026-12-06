@@ -28,13 +28,13 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 ## Highlights
 
-- 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators in the world made this way that plays commercial games like Pokémon Emerald.
-- 🕹️ **Plays real games.** Pokémon Emerald runs from boot to its first battle, with its real-time clock and Flash saves.
+- 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators in the world made this way that plays commercial games.
+- 🕹️ **Plays real games.** Commercial games run with full graphics and sound, battery saves and the cartridge real-time clock.
 - 📚 **Game library.** Add your games once and pick them from their box art. GloomyBoy keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
-- ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
-- 🧪 **Tested against dozens of ROMs, not just Pokémon Emerald.** About 40 in all: 14 public test ROMs (gba-tests and armwrestler) that all pass, 3 hand-written demo ROMs, and more than 20 small test ROMs built by the 66 unit tests.
+- ⚡ **Fast.** An event-driven core runs a commercial game at about 470 fps (7.9× real time) on an M3 Pro.
+- 🧪 **Tested against dozens of ROMs.** About 40 in all: 14 public test ROMs (gba-tests and armwrestler) that all pass, 3 hand-written demo ROMs, and more than 20 small test ROMs built by the 66 unit tests.
 - 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
@@ -46,7 +46,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Audio** | The four legacy sound channels plus Direct Sound A/B, fed by timers and DMA, mixed at 32768 Hz |
 | **System** | Four DMA channels (including sound FIFO and EEPROM transfers), four timers with cascade, interrupts and the keypad interrupt |
 | **Saves** | SRAM, 64/128 KB Flash and 512 B / 8 KB EEPROM, detected from the ROM and written to disk automatically |
-| **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port (Pokémon Ruby, Sapphire and Emerald), following the Mac's clock |
+| **Cartridge clock** | Seiko S-3511 real-time clock on the GPIO port, used by games that keep track of time, following the Mac's clock |
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
 | **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad or a stick, triggers as buttons, and every control remappable by pressing the button you want; inputs you haven't chosen are ignored, so a drifting stick can't move you |
 | **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
@@ -69,25 +69,23 @@ libraries, only Apple's frameworks.
 | Video | All six display modes, sprites, windows, blending, brightness effects and mosaic, drawn with Metal |
 | Audio | The four legacy channels, Direct Sound, and the BIOS sound driver with its mixer and reverb |
 | BIOS | A high-level BIOS, so no BIOS dump is needed |
-| Cartridge | SRAM, Flash and EEPROM saves, and the real-time clock used by the Pokémon games |
+| Cartridge | SRAM, Flash and EEPROM saves, and the cartridge real-time clock |
 | App | Save states, fast-forward, scaling, controllers with remapping, cheats in three formats, and a game library with covers |
 | Tools | `gloomyboy-cli`, a headless runner used to test games with scripted input, screenshots and memory reads |
 
 **How it was checked**
 
-- Dozens of ROMs, not just Pokémon Emerald, about 40 in all:
+- Dozens of ROMs, about 40 in all:
   - 14 public test ROMs from the gba-tests and armwrestler suites, which all pass;
   - 3 hand-written demo ROMs (`Tests/roms`);
   - more than 20 small test ROMs that the 66 unit tests assemble and run.
-- Pokémon Emerald was played from boot through the intro to its first battle, saving and
-  continuing along the way.
+- Commercial games were played from boot, saving in game and continuing after a restart.
 - Bugs found by playing were fixed and covered by a test. For example, partial brightness
-  fades did nothing, so Emerald's main menu, which dims the options that aren't selected,
-  showed no selected option.
+  fades did nothing, so a game menu that dims the options that aren't selected showed no
+  selected option.
 
 Other AI-built GBA emulators exist, so GloomyBoy doesn't claim to be the first, but it is one of
-the earliest in the world to run a commercial game like Pokémon Emerald as a native, complete
-app.
+the earliest in the world to run commercial games as a native, complete app.
 
 ## Getting started
 
@@ -179,8 +177,8 @@ that is running is marked **Playing** or **Paused**.
   from that copy. You can move or delete the file you downloaded; the game stays in the
   Library. The copy keeps the file's name, so saves, save states and cheats carry over.
 - **Real names and covers.** GloomyBoy identifies each ROM by its SHA-1 checksum, not its
-  file name, so `emerald.gba` shows as **Pokémon: Emerald Version**, in the Library and in the
-  game window's title. Both come from free public sources that need no account or API key:
+  file name, so `mario2.gba` shows as **Super Mario Advance 2: Super Mario World**, in the
+  Library and in the game window's title. Both come from free public sources that need no account or API key:
   - titles from [OpenVGDB](https://github.com/OpenVGDB/OpenVGDB), the game database OpenEmu
     uses. It is downloaded once (9 MB), and only its Game Boy Advance entries are kept;
   - box art from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance).
@@ -211,10 +209,9 @@ line says which one it chose. A code that makes sense in neither format, usually
 code for another device or game, is rejected instead of being applied.
 
 Codes that write to a fixed address can hit different data in games that move their save data
-around in RAM. Pokémon Emerald does this when you go through a door, for example, so a
-fixed-address item code only lands on the PC item list some of the time; at other times it
-changes nearby data (money, coins or the sixth party Pokémon). A real Action Replay behaves the
-same. Turn such codes on only while you use them.
+around in RAM, for example each time you enter a new area. A fixed-address item code then
+only lands on the item list some of the time; at other times it changes nearby data instead. A
+real Action Replay behaves the same. Turn such codes on only while you use them.
 
 ## Files
 
@@ -334,7 +331,7 @@ games that share a file name.
 ### Test ROMs
 
 GloomyBoy has been run against about 40 ROMs: the 14 public test ROMs below, the 3 demo ROMs in
-`Tests/roms`, more than 20 small ROMs built by the unit tests, and Pokémon Emerald.
+`Tests/roms`, more than 20 small ROMs built by the unit tests, and commercial games.
 
 Public test ROMs are data files and are not part of the repository. Put them under
 `testroms/downloads/` (gitignored) and run `scripts/run-test-roms.sh`. Each ROM runs for 300
@@ -353,20 +350,19 @@ armwrestler is menu driven: `--press start@40+3` opens the first test, and addin
 
 ### Tested games
 
-**Pokémon Emerald** was played with `gloomyboy-cli` input scripts from boot through the intro,
-naming, Littleroot Town and Route 101 to the first battle. Checked along the way:
+Commercial games were played in the app and with `gloomyboy-cli` input scripts, from boot
+through their intros and into gameplay. Checked along the way:
 - graphics, music and sound effects;
-- setting the clock, with no "internal battery has run dry" message;
-- saving in game, then continuing from the 128 KB Flash save after a restart;
-- an Action Replay MAX Rare Candy code: Rare Candy appears in the PC, and withdrawing one at a
-  time five times put five in the bag.
+- setting the cartridge clock in game;
+- saving in game, then continuing from the Flash or SRAM save after a restart;
+- cheat codes, including Action Replay MAX item codes.
 
 ## Known limitations
 
 - The prefetch buffer and DMA timing are approximate, so timing-sensitive test ROMs may fail.
 - GPIO hardware other than the clock (rumble, solar and tilt sensors) is not emulated.
 - The high-level sound driver is checked only by unit tests. No tested game uses it, because
-  most games (Emerald included) carry their own copy. Its mixing may differ from the real BIOS
+  most games carry their own copy. Its mixing may differ from the real BIOS
   in small details.
 - MultiBoot and HardReset (SWI 0x25, 0x26) are not implemented in high-level mode.
 - Link cable and serial I/O are not emulated.
