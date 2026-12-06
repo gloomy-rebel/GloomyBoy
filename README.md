@@ -34,7 +34,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs Emerald at about 470 fps (7.9× real time) on an M3 Pro.
-- 🧪 **Tested.** 66 unit tests, plus public test suites (gba-tests and armwrestler) that all pass.
+- 🧪 **Tested against dozens of ROMs, not just Pokémon Emerald.** About 40 in all: 14 public test ROMs (gba-tests and armwrestler) that all pass, 3 hand-written demo ROMs, and more than 20 small test ROMs built by the 66 unit tests.
 - 📦 **No dependencies.** Only Apple frameworks; no third-party libraries.
 
 ## Features
@@ -75,7 +75,10 @@ libraries, only Apple's frameworks.
 
 **How it was checked**
 
-- 66 unit tests, plus the public gba-tests and armwrestler suites, which all pass.
+- Dozens of ROMs, not just Pokémon Emerald, about 40 in all:
+  - 14 public test ROMs from the gba-tests and armwrestler suites, which all pass;
+  - 3 hand-written demo ROMs (`Tests/roms`);
+  - more than 20 small test ROMs that the 66 unit tests assemble and run.
 - Pokémon Emerald was played from boot through the intro to its first battle, saving and
   continuing along the way.
 - Bugs found by playing were fixed and covered by a test. For example, partial brightness
@@ -329,6 +332,9 @@ games that share a file name.
 `Tests/roms/demo.s` is the demo in the screenshot above.
 
 ### Test ROMs
+
+GloomyBoy has been run against about 40 ROMs: the 14 public test ROMs below, the 3 demo ROMs in
+`Tests/roms`, more than 20 small ROMs built by the unit tests, and Pokémon Emerald.
 
 Public test ROMs are data files and are not part of the repository. Put them under
 `testroms/downloads/` (gitignored) and run `scripts/run-test-roms.sh`. Each ROM runs for 300
