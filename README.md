@@ -30,7 +30,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 - 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first GBA emulators in the world made this way that plays commercial games.
 - 🕹️ **Plays real games.** Commercial games run with full graphics and sound, battery saves and the cartridge real-time clock.
-- 📚 **Game library.** Add your games once and pick them from their box art. GloomyBoy keeps its own copy, and finds each game's real name and cover from free public databases, no account or API key needed.
+- 📚 **Game library.** Add your games once and pick them from their box art. GloomyBoy keeps its own copy, and shows each game's real name and cover.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
 - 🧩 **No BIOS required.** A built-in high-level BIOS covers every system call games use, including the BIOS sound driver.
 - ⚡ **Fast.** An event-driven core runs a commercial game at about 470 fps (7.9× real time) on an M3 Pro.
@@ -50,7 +50,7 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **BIOS** | High-level replacements for the system calls: decompression, CpuSet, affine setup, division, square root, ArcTan, IntrWait, Halt, and the full sound driver (music players, sequencer, Direct Sound mixer with envelopes and reverb). A real 16 KB BIOS dump can be used instead, intro included |
 | **Controllers** | Any controller macOS supports: Xbox Wireless, PlayStation DualShock 4 and DualSense, MFi. Several at once, connected or disconnected while a game runs. D-pad or a stick, triggers as buttons, and every control remappable by pressing the button you want; inputs you haven't chosen are ignored, so a drifting stick can't move you |
 | **Cheats** | CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically; managed per game in a Cheats window |
-| **Library** | A grid of your games with box art and official titles, matched by checksum against OpenVGDB and libretro-thumbnails; GloomyBoy plays its own copy of each ROM; open, pause, stop and delete from a context menu |
+| **Library** | A grid of your games with box art and official titles, matched by checksum; GloomyBoy plays its own copy of each ROM; open, pause, stop and delete from a context menu |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
 
 ## 🤖 Vibe-coded from scratch
@@ -175,21 +175,19 @@ that is running is marked **Playing** or **Paused**.
 
 - **Your files stay yours.** Adding a game copies the ROM into GloomyBoy, and the game plays
   from that copy. You can move or delete the file you downloaded; the game stays in the
-  Library. The copy keeps the file's name, so saves, save states and cheats carry over.
+  Library. Saves, save states and cheats belong to the game, not the file name, so they carry
+  over.
 - **Real names and covers.** GloomyBoy identifies each ROM by its SHA-1 checksum, not its
-  file name, so `mario2.gba` shows as **Super Mario Advance 2: Super Mario World**, in the
-  Library and in the game window's title. Both come from free public sources that need no account or API key:
-  - titles from [OpenVGDB](https://github.com/OpenVGDB/OpenVGDB), the game database OpenEmu
-    uses. It is downloaded once (9 MB), and only its Game Boy Advance entries are kept;
-  - box art from [libretro-thumbnails](https://github.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance).
-  Games that aren't listed, such as homebrew, keep their file name and get a plain cover.
+  file name, and shows the game's official title and box art in the Library and in the game
+  window's title. Games that aren't recognized, such as homebrew, keep their file name and get
+  a plain cover.
 - **Covers are cached.** Each cover is downloaded once and kept, even when you delete the game,
   so adding it again shows the cover straight away.
 - **Context menu.** Right-click a game to **Open** it, **Pause** or **Resume** it, **Stop**
   it, or **Delete from Library…**. Deleting removes only GloomyBoy's copy. Your original file, your saves and the cover are kept.
 
-Downloads are checked before use: covers must decode as images and are stored as PNG, and the
-database is opened read-only and read as text.
+Downloads are checked before use: covers must decode as images and are stored as PNG, and
+title data is opened read-only and read as text.
 
 ## Cheats
 
