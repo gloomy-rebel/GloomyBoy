@@ -89,10 +89,11 @@ the earliest in the world to run commercial games as a native, complete app.
 
 ## Getting started
 
-**Requirements:** macOS 15 or later and Xcode 16 or later (Swift 6 toolchain).
+**Requirements:** macOS 15 or later on an Apple silicon or Intel Mac, and Xcode 16 or later
+(Swift 6 toolchain) to build.
 
 ```bash
-./scripts/build-app.sh                              # builds GloomyBoy.app in the project root
+./scripts/build-app.sh                              # builds a universal GloomyBoy.app in the project root
 open GloomyBoy.app
 ```
 

@@ -1,10 +1,11 @@
 #!/bin/zsh
-# Builds GloomyBoy.app (release) in the project root.
+# Builds GloomyBoy.app (release, universal: Apple silicon and Intel) in the project root.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release --product GloomyBoy
-BIN="$(swift build -c release --show-bin-path)/GloomyBoy"
+ARCHS=(--arch arm64 --arch x86_64)
+swift build -c release $ARCHS --product GloomyBoy
+BIN="$(swift build -c release $ARCHS --show-bin-path)/GloomyBoy"
 
 APP="GloomyBoy.app"
 rm -rf "$APP"
