@@ -1,4 +1,5 @@
 import GloomyBoyCore
+import GloomyBoyColorCore
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -28,6 +29,7 @@ struct Options {
     var hide: Set<Int> = []
     var cheats: [String] = []
     var peek: [UInt32] = []
+    var serial = false
 }
 
 func usage() -> Never {
@@ -126,6 +128,7 @@ func parse() -> Options {
                 o.hide.insert(layers[name.lowercased()] ?? { fail("unknown layer \(name)") }())
             }
         case "--bench": o.bench = true
+        case "--serial": o.serial = true
         case "--boot-logo": o.bootLogo = true
         case "--press":
             let parts = value().split(separator: "@")
@@ -157,11 +160,11 @@ func parse() -> Options {
     return o
 }
 
-func writePNG(_ pixels: UnsafePointer<UInt32>, to url: URL) throws {
-    let data = Data(bytes: pixels, count: PPU.width * PPU.height * 4)
+func writePNG(_ pixels: UnsafePointer<UInt32>, to url: URL, width: Int = PPU.width, height: Int = PPU.height) throws {
+    let data = Data(bytes: pixels, count: width * height * 4)
     guard let provider = CGDataProvider(data: data as CFData),
-          let image = CGImage(width: PPU.width, height: PPU.height, bitsPerComponent: 8, bitsPerPixel: 32,
-                              bytesPerRow: PPU.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+          let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
                               provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
           let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
@@ -246,7 +249,78 @@ let chunk = 4096
 let scratchL = UnsafeMutablePointer<Float>.allocate(capacity: chunk)
 let scratchR = UnsafeMutablePointer<Float>.allocate(capacity: chunk)
 var wavL: [Float] = [], wavR: [Float] = []
+
+/// Runs a Game Boy or Game Boy Color ROM with the options that apply to it.
+func runGameBoy() throws {
+    let cart = try GBCartridge(url: options.rom!)
+    let gb = GameBoy(cartridge: cart)
+    defer { withExtendedLifetime(gb) {} }
+    print("ROM: \"\(cart.title)\" \(gb.isColor ? "Game Boy Color" : "Game Boy"), type 0x\(String(cart.cartridgeType, radix: 16)), "
+          + "\(cart.romSize) bytes" + (cart.hasBattery ? ", battery" : "") + (cart.hasClock ? ", clock" : ""))
+
+    if let url = options.save, cart.hasBattery, let data = try? Data(contentsOf: url) { cart.loadRAM([UInt8](data)) }
+    gb.cheats = options.cheats.enumerated().map { index, text in
+        do { return try GameSharkCode(text) } catch { fail("cheat \(index + 1): \(error)") }
+    }
+    if let url = options.stateIn { try gb.loadState([UInt8](Data(contentsOf: url))) }
+    if let start = options.rtc, let clock = cart.clock {
+        let firstFrame = gb.frameCount
+        clock.now = { start.addingTimeInterval(Double(gb.frameCount - firstFrame) / GameBoy.framesPerSecond) }
+    }
+    if let dir = options.pngDir { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+
+    let w = GameBoy.screenWidth, h = GameBoy.screenHeight
+    let first = gb.frameCount
+    let start = DispatchTime.now()
+    for _ in 0..<options.frames {
+        let frame = gb.frameCount
+        let held = options.presses.reduce(into: GBAButtons()) { held, p in
+            if p.frames.contains(frame) { held.formUnion(p.buttons) }
+        }
+        gb.setButtons(GBButtons(rawValue: UInt8(truncatingIfNeeded: held.rawValue)))
+        gb.runFrame()
+        while true {
+            let n = gb.audio.pop(left: scratchL, right: scratchR, count: chunk)
+            if options.wav != nil && n > 0 {
+                wavL.append(contentsOf: UnsafeBufferPointer(start: scratchL, count: n))
+                wavR.append(contentsOf: UnsafeBufferPointer(start: scratchR, count: n))
+            }
+            if n < chunk { break }
+        }
+        if let dir = options.pngDir, options.pngEvery > 0, (frame + 1 - first) % options.pngEvery == 0 {
+            try writePNG(gb.framebuffer, to: dir.appendingPathComponent(String(format: "frame-%05d.png", frame + 1)), width: w, height: h)
+        }
+    }
+    let seconds = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e9
+
+    if options.bench {
+        let fps = Double(options.frames) / seconds
+        print(String(format: "%d frames in %.2f s: %.1f fps (%.1fx real time)", options.frames, seconds, fps, fps / GameBoy.framesPerSecond))
+    }
+    if options.hash { print(String(format: "frame hash: %016llx", fnv1a(gb.framebuffer, count: w * h))) }
+    if options.regs {
+        let names = ["AF", "BC", "DE", "HL", "SP", "PC"]
+        print(zip(names, gb.registers).map { "\($0) \(hex($1))" }.joined(separator: "  "))
+    }
+    for address in options.peek { print(String(format: "%04x: %02x", address, gb.peek(UInt16(truncatingIfNeeded: address)))) }
+    if options.serial { print("serial: " + String(decoding: gb.serialOutput, as: UTF8.self)) }
+    if let png = options.png {
+        try writePNG(gb.framebuffer, to: png, width: w, height: h)
+        print("wrote \(png.path)")
+    }
+    if let url = options.wav {
+        try writeWAV(left: wavL, right: wavR, to: url)
+        print(String(format: "wrote %@: %.1f s", url.path, Double(wavL.count) / 32768))
+    }
+    if let url = options.save, cart.hasBattery { try Data(cart.ram).write(to: url) }
+    if let url = options.stateOut { try Data(gb.saveState()).write(to: url) }
+}
+
 do {
+    if ["gb", "gbc"].contains(options.rom!.pathExtension.lowercased()) {
+        try runGameBoy()
+        exit(0)
+    }
     let cart = try Cartridge(url: options.rom!)
     let bios = try options.bios.map { try BIOSImage.load(url: $0) }
     let gba = try GBA(cartridge: cart, bios: bios, skipBootLogo: !options.bootLogo)
