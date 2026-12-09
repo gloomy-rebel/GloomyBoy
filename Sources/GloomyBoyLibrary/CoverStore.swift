@@ -44,7 +44,20 @@ public final class CoverStore: @unchecked Sendable {
     @discardableResult
     public func cover(for sha1: String, noIntroName: String, platform: GamePlatform = .gba) async throws -> URL {
         if let cached = cachedCover(for: sha1) { return cached }
-        let data = try await GameDatabase.fetch(Self.remoteURL(for: noIntroName, platform: platform), maxSize: Self.maxDownloadSize, session: session)
+        // Game Boy covers are often filed with a compatibility tag the database name lacks.
+        var names = [noIntroName]
+        if platform != .gba {
+            names += [noIntroName + " (GB Compatible)", noIntroName + " (SGB Enhanced) (GB Compatible)"]
+        }
+        var data: Data?
+        var failure: Error = GameDatabaseError.download("no cover")
+        for name in names {
+            do {
+                data = try await GameDatabase.fetch(Self.remoteURL(for: name, platform: platform), maxSize: Self.maxDownloadSize, session: session)
+                break
+            } catch { failure = error }
+        }
+        guard let data else { throw failure }
         guard let png = Self.validatedPNG(data) else { throw GameDatabaseError.download("the cover is not a readable image") }
         let url = url(for: sha1)
         try png.write(to: url, options: .atomic)

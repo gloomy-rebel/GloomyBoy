@@ -91,7 +91,7 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
             if let url = library.covers.cachedCover(for: game.id), let image = NSImage(contentsOf: url) {
                 images[game.id] = image
             } else {
-                images[game.id] = Self.placeholder(title: game.title)
+                images[game.id] = Self.placeholder(title: game.title, platform: game.platform)
             }
         }
         self.images = images
@@ -209,14 +209,14 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
     // MARK: Placeholder cover
 
     /// A plain cover with the game's title, for games without box art.
-    static func placeholder(title: String) -> NSImage {
+    static func placeholder(title: String, platform: GamePlatform = .gba) -> NSImage {
         NSImage(size: NSSize(width: 300, height: 300), flipped: false) { rect in
             let shape = NSBezierPath(roundedRect: rect.insetBy(dx: 6, dy: 6), xRadius: 18, yRadius: 18)
             NSGradient(starting: NSColor(calibratedRed: 0.30, green: 0.25, blue: 0.62, alpha: 1),
                        ending: NSColor(calibratedRed: 0.14, green: 0.12, blue: 0.32, alpha: 1))?.draw(in: shape, angle: -90)
             let style = NSMutableParagraphStyle()
             style.alignment = .center
-            let label = NSAttributedString(string: "GBA", attributes: [
+            let label = NSAttributedString(string: platform.rawValue.uppercased(), attributes: [
                 .font: NSFont.systemFont(ofSize: 30, weight: .heavy), .foregroundColor: NSColor.white.withAlphaComponent(0.35),
                 .paragraphStyle: style])
             label.draw(in: NSRect(x: 0, y: rect.height - 70, width: rect.width, height: 44))
