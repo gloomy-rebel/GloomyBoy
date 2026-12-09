@@ -16,6 +16,26 @@ public struct LibraryGame: Codable, Equatable, Identifiable, Sendable {
     /// The four-letter code from the ROM header, e.g. "BPEE".
     public var gameCode: String
     public var added: Date
+    /// The console the game is for. Games listed before Game Boy support are Game Boy Advance.
+    public var platform: GamePlatform = .gba
+}
+
+extension LibraryGame {
+    private enum CodingKeys: String, CodingKey {
+        case id, title, noIntroName, fileName, originalPath, gameCode, added, platform
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        noIntroName = try c.decodeIfPresent(String.self, forKey: .noIntroName)
+        fileName = try c.decode(String.self, forKey: .fileName)
+        originalPath = try c.decode(String.self, forKey: .originalPath)
+        gameCode = try c.decode(String.self, forKey: .gameCode)
+        added = try c.decode(Date.self, forKey: .added)
+        platform = try c.decodeIfPresent(GamePlatform.self, forKey: .platform) ?? .gba
+    }
 }
 
 public enum LibraryError: Error, CustomStringConvertible, Equatable {
@@ -24,7 +44,7 @@ public enum LibraryError: Error, CustomStringConvertible, Equatable {
 
     public var description: String {
         switch self {
-        case .notAROM(let name): return "“\(name)” is not a Game Boy Advance ROM."
+        case .notAROM(let name): return "“\(name)” is not a Game Boy, Game Boy Color or Game Boy Advance ROM."
         case .unreadable(let reason): return "The file could not be read: \(reason)"
         }
     }
@@ -38,9 +58,8 @@ public enum LibraryError: Error, CustomStringConvertible, Equatable {
 ///
 /// Use it from one thread (the app uses the main thread).
 public final class GameLibrary {
-    /// The largest GBA ROM is 32 MB; the header ends at 0xC0.
+    /// The largest GBA ROM is 32 MB.
     static let maxROMSize = 32 << 20
-    static let minROMSize = 0xC0
 
     public let root: URL
     public let covers: CoverStore
@@ -87,13 +106,14 @@ public final class GameLibrary {
         } catch {
             throw LibraryError.unreadable(error.localizedDescription)
         }
-        guard Self.looksLikeROM(data, fileName: name) else { throw LibraryError.notAROM(name) }
+        guard let platform = GamePlatform.detect(data, fileName: name) else { throw LibraryError.notAROM(name) }
 
         let id = Self.sha1(data)
         var game = game(id: id) ?? LibraryGame(
             id: id, title: url.deletingPathExtension().lastPathComponent, noIntroName: nil,
-            fileName: name, originalPath: url.path, gameCode: Self.gameCode(data),
-            added: Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)))  // whole seconds, as stored
+            fileName: name, originalPath: url.path, gameCode: platform == .gba ? Self.gameCode(data) : "",
+            added: Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)),  // whole seconds, as stored
+            platform: platform)
         if let info = database?.info(sha1: id) {
             game.title = info.title
             game.noIntroName = info.noIntroName
@@ -147,13 +167,6 @@ public final class GameLibrary {
     }
 
     // MARK: ROM checks
-
-    /// A GBA ROM has a header with the fixed byte 0x96 at 0xB2. Homebrew without a proper
-    /// header is accepted when its name ends in .gba.
-    static func looksLikeROM(_ data: Data, fileName: String) -> Bool {
-        guard (minROMSize...maxROMSize).contains(data.count) else { return false }
-        return data[data.startIndex + 0xB2] == 0x96 || fileName.lowercased().hasSuffix(".gba")
-    }
 
     static func gameCode(_ data: Data) -> String {
         let bytes = data[data.startIndex + 0xAC ..< data.startIndex + 0xB0]

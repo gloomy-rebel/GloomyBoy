@@ -51,9 +51,10 @@ final class LibraryTests: XCTestCase {
         return url
     }
 
-    func testReadsGBAEntriesFromOpenVGDB() throws {
+    func testReadsGameEntriesFromOpenVGDB() throws {
         let database = try GameDatabase.readOpenVGDB(at: makeOpenVGDB())
-        XCTAssertEqual(database.entries.count, 1, "only well-formed GBA rows are kept")
+        XCTAssertEqual(database.entries.count, 2, "well-formed Game Boy and Game Boy Advance rows are kept")
+        XCTAssertEqual(database.info(sha1: "1111111111111111111111111111111111111111")?.title, "Some Game Boy Game")
         let info = try XCTUnwrap(database.info(sha1: "f3ae088181bf583e55daf962a92bb46f4f1d07b7"))
         XCTAssertEqual(info, GameInfo(title: "Pokémon: Emerald Version", noIntroName: "Pokemon - Emerald Version (USA, Europe)"))
 
@@ -243,6 +244,57 @@ final class LibraryTests: XCTestCase {
 
         XCTAssertTrue(library.migrateSaveFiles(saves: saves, states: states, cheats: cheats).isEmpty)
         XCTAssertEqual(contents(old), "shared", "the file stays where it was")
+    }
+
+    // MARK: Game Boy
+
+    /// A Game Boy ROM: the header logo at 0x104 and the Color flag at 0x143.
+    private func makeGBROM(_ name: String, colorFlag: UInt8) throws -> URL {
+        var data = Data(repeating: 0, count: 0x8000)
+        data.replaceSubrange(0x104..<0x10C, with: [0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B])
+        data[0x143] = colorFlag
+        let url = folder.appendingPathComponent(name)
+        try data.write(to: url)
+        return url
+    }
+
+    func testAddsGameBoyGamesWithTheirPlatform() throws {
+        let library = GameLibrary(root: folder.appendingPathComponent("Library"))
+        XCTAssertEqual(try library.add(try makeGBROM("color.gbc", colorFlag: 0x80)).platform, .gbc)
+        XCTAssertEqual(try library.add(try makeGBROM("color-only.gbc", colorFlag: 0xC0)).platform, .gbc)
+        XCTAssertEqual(try library.add(try makeGBROM("mono.gb", colorFlag: 0)).platform, .gb)
+        XCTAssertEqual(try library.add(try makeROM("advance.gba")).platform, .gba)
+        XCTAssertEqual(library.games.count, 4)
+    }
+
+    func testOldLibraryEntriesAreAdvanceGames() throws {
+        let root = folder.appendingPathComponent("Library")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let json = """
+            [{"id":"AB","title":"Old","fileName":"old.gba","originalPath":"/x/old.gba","gameCode":"BPEE","added":"2026-01-01T00:00:00Z"}]
+            """
+        try Data(json.utf8).write(to: root.appendingPathComponent("library.json"))
+        XCTAssertEqual(GameLibrary(root: root).games.first?.platform, .gba)
+    }
+
+    func testPlatformDetection() {
+        XCTAssertNil(GamePlatform.detect(Data(repeating: 0x41, count: 0x400), fileName: "notes.txt"))
+        XCTAssertNil(GamePlatform.detect(Data(repeating: 0, count: 0x40), fileName: "tiny.gb"))
+        XCTAssertEqual(GamePlatform.fromExtension("a.GBC"), .gbc)
+        XCTAssertEqual(GamePlatform.fromExtension("a.gb"), .gb)
+        XCTAssertNil(GamePlatform.fromExtension("a.zip"))
+    }
+
+    func testCoverAddressesFollowThePlatform() {
+        XCTAssertTrue(CoverStore.remoteURL(for: "Game (USA)", platform: .gbc).absoluteString.contains("Nintendo_-_Game_Boy_Color"))
+        XCTAssertTrue(CoverStore.remoteURL(for: "Game (USA)", platform: .gb).absoluteString.contains("Nintendo_-_Game_Boy/"))
+        XCTAssertTrue(CoverStore.remoteURL(for: "Game (USA)").absoluteString.contains("Nintendo_-_Game_Boy_Advance"))
+    }
+
+    func testAnOldIndexIsDownloadedAgain() throws {
+        let index = folder.appendingPathComponent("old-games.json")
+        try Data(#"{"ABCDEF":{"title":"T","noIntroName":"N"}}"#.utf8).write(to: index)
+        XCTAssertThrowsError(try GameDatabase.load(from: index))
     }
 }
 

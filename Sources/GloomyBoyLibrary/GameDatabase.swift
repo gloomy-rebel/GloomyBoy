@@ -31,7 +31,7 @@ public enum GameDatabaseError: Error, CustomStringConvertible, Equatable {
 }
 
 /// Game titles and No-Intro names by ROM SHA-1, taken from OpenVGDB, a free game database
-/// published on GitHub (the one OpenEmu uses). Only the GBA entries are kept.
+/// published on GitHub (the one OpenEmu uses). Only the Game Boy, Game Boy Color and Game Boy Advance entries are kept.
 public struct GameDatabase: Sendable {
     public static let sourceURL = URL(string: "https://github.com/OpenVGDB/OpenVGDB/releases/download/v29.0/openvgdb.zip")!
     /// The download is a 9 MB zip; refuse anything far larger.
@@ -48,19 +48,31 @@ public struct GameDatabase: Sendable {
     // MARK: Index file
 
     /// Loads an index written by `save(to:)`.
+    ///
+    /// The index has a format version. Version 1 held only Game Boy Advance games, so it is
+    /// refused and the app downloads the database again to pick up the Game Boy ones.
+    static let indexVersion = 2
+
+    private struct Index: Codable {
+        var version: Int
+        var entries: [String: GameInfo]
+    }
+
     public static func load(from url: URL) throws -> GameDatabase {
-        GameDatabase(entries: try JSONDecoder().decode([String: GameInfo].self, from: Data(contentsOf: url)))
+        let index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: url))
+        guard index.version == indexVersion else { throw GameDatabaseError.unreadable("the index is out of date") }
+        return GameDatabase(entries: index.entries)
     }
 
     public func save(to url: URL) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        try encoder.encode(entries).write(to: url, options: .atomic)
+        try encoder.encode(Index(version: Self.indexVersion, entries: entries)).write(to: url, options: .atomic)
     }
 
     // MARK: Building the index
 
-    /// Reads the GBA entries from an OpenVGDB SQLite file. The file is a download, so it is
+    /// Reads the Game Boy, Game Boy Color and Game Boy Advance entries from an OpenVGDB SQLite file. The file is a download, so it is
     /// opened read-only, values are read only as text, and odd rows are skipped.
     public static func readOpenVGDB(at url: URL) throws -> GameDatabase {
         var db: OpaquePointer?
@@ -77,7 +89,7 @@ public struct GameDatabase: Sendable {
             FROM ROMs r
             JOIN SYSTEMS s ON s.systemID = r.systemID
             JOIN RELEASES rel ON rel.romID = r.romID
-            WHERE s.systemShortName = 'GBA'
+            WHERE s.systemShortName IN ('GBA', 'GB', 'GBC')
             ORDER BY rel.releaseID
             """
         var statement: OpaquePointer?
@@ -102,11 +114,11 @@ public struct GameDatabase: Sendable {
                   let name = text(1), let title = text(2), entries[sha1] == nil else { continue }
             entries[sha1] = GameInfo(title: title, noIntroName: name)
         }
-        guard !entries.isEmpty else { throw GameDatabaseError.unreadable("it has no Game Boy Advance games") }
+        guard !entries.isEmpty else { throw GameDatabaseError.unreadable("it has no Game Boy games") }
         return GameDatabase(entries: entries)
     }
 
-    /// Downloads OpenVGDB, keeps its GBA entries and writes them to `indexURL`. The zip and the
+    /// Downloads OpenVGDB, keeps its Game Boy entries and writes them to `indexURL`. The zip and the
     /// 42 MB database are deleted afterwards.
     public static func download(to indexURL: URL, session: URLSession = .shared) async throws -> GameDatabase {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("GloomyBoy-OpenVGDB-\(UUID().uuidString)")

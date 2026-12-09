@@ -6,7 +6,12 @@ import UniformTypeIdentifiers
 /// collection of game covers on GitHub. Cached covers are never removed, so a game added again
 /// gets its cover without a download.
 public final class CoverStore: @unchecked Sendable {
-    public static let baseURL = URL(string: "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/")!
+    /// Where the Game Boy Advance covers are; the other consoles have repositories of their own.
+    public static let baseURL = baseURL(for: .gba)
+
+    static func baseURL(for platform: GamePlatform) -> URL {
+        URL(string: "https://raw.githubusercontent.com/libretro-thumbnails/\(platform.thumbnailRepository)/master/Named_Boxarts/")!
+    }
     static let maxDownloadSize = 10 << 20
     static let maxPixels = 4096
 
@@ -31,15 +36,15 @@ public final class CoverStore: @unchecked Sendable {
     }
 
     /// The download address of the cover for a No-Intro name.
-    public static func remoteURL(for noIntroName: String) -> URL {
-        baseURL.appendingPathComponent(GameDatabase.thumbnailName(noIntroName) + ".png")
+    public static func remoteURL(for noIntroName: String, platform: GamePlatform = .gba) -> URL {
+        baseURL(for: platform).appendingPathComponent(GameDatabase.thumbnailName(noIntroName) + ".png")
     }
 
     /// Returns the cached cover, or downloads it, checks that it is an image and caches it.
     @discardableResult
-    public func cover(for sha1: String, noIntroName: String) async throws -> URL {
+    public func cover(for sha1: String, noIntroName: String, platform: GamePlatform = .gba) async throws -> URL {
         if let cached = cachedCover(for: sha1) { return cached }
-        let data = try await GameDatabase.fetch(Self.remoteURL(for: noIntroName), maxSize: Self.maxDownloadSize, session: session)
+        let data = try await GameDatabase.fetch(Self.remoteURL(for: noIntroName, platform: platform), maxSize: Self.maxDownloadSize, session: session)
         guard let png = Self.validatedPNG(data) else { throw GameDatabaseError.download("the cover is not a readable image") }
         let url = url(for: sha1)
         try png.write(to: url, options: .atomic)
