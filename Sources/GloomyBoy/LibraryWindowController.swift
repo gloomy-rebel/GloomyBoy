@@ -13,7 +13,7 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
 
     private let library: GameLibrary
     private let grid = GameGridView()
-    private let emptyLabel = NSTextField(labelWithString: "Drop Game Boy Advance games here or click +")
+    private let emptyLabel = NSTextField(labelWithString: "Drop Game Boy, Game Boy Color or Game Boy Advance games here or click +")
     private var games: [LibraryGame] = []
     private var images: [String: NSImage] = [:]
     private var runningID: String?
@@ -178,10 +178,10 @@ final class LibraryWindowController: NSWindowController, NSCollectionViewDataSou
     @objc func addGames(_ sender: Any?) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
-        panel.message = "Choose Game Boy Advance ROMs to add to the Library"
+        panel.message = "Choose Game Boy, Game Boy Color or Game Boy Advance ROMs to add to the Library"
         panel.prompt = "Add"
         var types: [UTType] = [.data]
-        if let gba = UTType(filenameExtension: "gba") { types.insert(gba, at: 0) }
+        types.insert(contentsOf: ["gba", "gbc", "gb"].compactMap { UTType(filenameExtension: $0) }, at: 0)
         panel.allowedContentTypes = types
         guard let window else { return }
         panel.beginSheetModal(for: window) { [weak self] response in

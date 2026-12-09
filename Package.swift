@@ -19,7 +19,7 @@ let package = Package(
         .target(name: "GloomyBoyCore", swiftSettings: coreSettings),
         .target(name: "GloomyBoyColorCore", dependencies: ["GloomyBoyCore"], swiftSettings: coreSettings),
         .target(name: "GloomyBoyLibrary", linkerSettings: [.linkedLibrary("sqlite3")]),
-        .executableTarget(name: "GloomyBoy", dependencies: ["GloomyBoyCore", "GloomyBoyLibrary"]),
+        .executableTarget(name: "GloomyBoy", dependencies: ["GloomyBoyCore", "GloomyBoyColorCore", "GloomyBoyLibrary"]),
         .executableTarget(name: "GloomyBoyCLI", dependencies: ["GloomyBoyCore", "GloomyBoyColorCore"]),
         .testTarget(name: "GloomyBoyCoreTests", dependencies: ["GloomyBoyCore"]),
         .testTarget(name: "GloomyBoyColorCoreTests", dependencies: ["GloomyBoyColorCore", "GloomyBoyCore"]),

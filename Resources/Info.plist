@@ -19,9 +19,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.games</string>
     <key>LSMinimumSystemVersion</key>
@@ -31,7 +31,7 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSHumanReadableCopyright</key>
-    <string>A Game Boy Advance emulator written in Swift.</string>
+    <string>A Game Boy Color and Game Boy Advance emulator written in Swift.</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -44,6 +44,30 @@
             <key>LSItemContentTypes</key>
             <array>
                 <string>rebel.gloomy.gloomyboy.gba-rom</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Game Boy Color ROM</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>rebel.gloomy.gloomyboy.gbc-rom</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Game Boy ROM</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>rebel.gloomy.gloomyboy.gb-rom</string>
             </array>
         </dict>
     </array>
@@ -64,6 +88,41 @@
                 <array>
                     <string>gba</string>
                     <string>agb</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>rebel.gloomy.gloomyboy.gbc-rom</string>
+            <key>UTTypeDescription</key>
+            <string>Game Boy Color ROM</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>gbc</string>
+                    <string>cgb</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>rebel.gloomy.gloomyboy.gb-rom</string>
+            <key>UTTypeDescription</key>
+            <string>Game Boy ROM</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>gb</string>
                 </array>
             </dict>
         </dict>

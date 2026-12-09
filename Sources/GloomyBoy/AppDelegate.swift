@@ -94,10 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         do {
             let s: EmulatorSession
             do {
-                s = try EmulatorSession(romURL: romURL, fileKey: game.id, displayTitle: game.title, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
+                s = try EmulatorSession(romURL: romURL, platform: game.platform, fileKey: game.id, displayTitle: game.title, biosURL: biosURL, showBootLogo: Settings.showBootLogo, audio: audio.buffer)
             } catch let error as BIOSError {
                 windowController.showMessage("\(error) Using the built-in BIOS.")
-                s = try EmulatorSession(romURL: romURL, fileKey: game.id, displayTitle: game.title, biosURL: nil, showBootLogo: false, audio: audio.buffer)
+                s = try EmulatorSession(romURL: romURL, platform: game.platform, fileKey: game.id, displayTitle: game.title, biosURL: nil, showBootLogo: false, audio: audio.buffer)
             }
             s.onMessage = { [weak self] text in self?.windowController.showMessage(text) }
             s.fastForwardSpeed = Settings.fastForwardSpeed
@@ -127,9 +127,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc func openDocument(_ sender: Any?) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a Game Boy Advance ROM"
+        panel.message = "Choose a Game Boy, Game Boy Color or Game Boy Advance ROM"
         var types: [UTType] = [.data]
-        if let gba = UTType(filenameExtension: "gba") { types.insert(gba, at: 0) }
+        types.insert(contentsOf: ["gba", "gbc", "gb"].compactMap { UTType(filenameExtension: $0) }, at: 0)
         panel.allowedContentTypes = types
         guard panel.runModal() == .OK, let url = panel.url else { return }
         open(url)
@@ -252,11 +252,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             guard let name = game.noIntroName, library.covers.cachedCover(for: game.id) == nil,
                   coverFetches.insert(game.id).inserted else { continue }
             let covers = library.covers
-            let id = game.id
+            let id = game.id, platform = game.platform
             Task { @MainActor in
                 defer { coverFetches.remove(id) }
                 do {
-                    try await covers.cover(for: id, noIntroName: name)
+                    try await covers.cover(for: id, noIntroName: name, platform: platform)
                     libraryWindow.reload()
                     updateLibraryState()
                 } catch {

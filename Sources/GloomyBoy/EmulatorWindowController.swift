@@ -8,16 +8,18 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
     private let placeholder: NSTextField
     private let toast: NSTextField
     private var toastTimer: Timer?
+    /// The size of the picture: 240x160 for the Game Boy Advance, 160x144 for the others.
+    private var screen = (width: 240, height: 160)
 
     init(input: InputController) {
         self.input = input
         let scale = CGFloat(max(1, min(6, Settings.windowScale)))
-        let rect = NSRect(x: 0, y: 0, width: CGFloat(PPU.width) * scale, height: CGFloat(PPU.height) * scale)
+        let rect = NSRect(x: 0, y: 0, width: 240 * scale, height: 160 * scale)
         let window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.title = "GloomyBoy"
         window.contentAspectRatio = NSSize(width: 3, height: 2)
-        window.contentMinSize = NSSize(width: PPU.width, height: PPU.height)
+        window.contentMinSize = NSSize(width: 240, height: 160)
         window.collectionBehavior = [.fullScreenPrimary]
         window.backgroundColor = .black
         window.setFrameAutosaveName("MainWindow")
@@ -28,7 +30,7 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
         gameView.input = input
         container.addSubview(gameView)
 
-        placeholder = NSTextField(labelWithString: "Open a Game Boy Advance ROM (⌘O)\nor drop a .gba file here")
+        placeholder = NSTextField(labelWithString: "Open a Game Boy, Game Boy Color or Game Boy Advance ROM (⌘O)\nor drop a .gba, .gbc or .gb file here")
         placeholder.alignment = .center
         placeholder.textColor = .secondaryLabelColor
         placeholder.font = .systemFont(ofSize: 15, weight: .medium)
@@ -63,6 +65,10 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func show(session: EmulatorSession?) {
+        if let session, (session.frames.width, session.frames.height) != screen {
+            screen = (session.frames.width, session.frames.height)
+            fitWindowToScreen()
+        }
         gameView.session = session
         placeholder.isHidden = session != nil
         window?.title = session?.displayTitle ?? "GloomyBoy"
@@ -70,10 +76,23 @@ final class EmulatorWindowController: NSWindowController, NSWindowDelegate {
         window?.makeFirstResponder(gameView)
     }
 
+    /// Keeps the window's scale but gives it the new game's proportions.
+    private func fitWindowToScreen() {
+        guard let window else { return }
+        window.contentAspectRatio = NSSize(width: screen.width, height: screen.height)
+        window.contentMinSize = NSSize(width: screen.width, height: screen.height)
+        guard !window.styleMask.contains(.fullScreen) else { return }
+        let scale = CGFloat(max(1, min(6, Settings.windowScale)))
+        let size = NSSize(width: CGFloat(screen.width) * scale, height: CGFloat(screen.height) * scale)
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        window.setFrame(frame, display: true)
+    }
+
     func setScale(_ n: Int) {
         guard let window, !window.styleMask.contains(.fullScreen) else { return }
         Settings.windowScale = n
-        let size = NSSize(width: PPU.width * n, height: PPU.height * n)
+        let size = NSSize(width: screen.width * n, height: screen.height * n)
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
         window.setFrame(frame, display: true, animate: true)

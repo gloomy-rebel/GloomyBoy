@@ -4,7 +4,12 @@ import MetalKit
 
 /// Metal view that shows the GBA screen, aspect-correct, and forwards keys and dropped files.
 final class GameView: MTKView, MTKViewDelegate {
-    var session: EmulatorSession? { didSet { lastSequence = -1; clearTexture() } }
+    var session: EmulatorSession? {
+        didSet {
+            lastSequence = -1
+            makeTexture(width: session?.frames.width ?? frameWidth, height: session?.frames.height ?? frameHeight)
+        }
+    }
     var input: InputController?
     var onOpenFile: ((URL) -> Void)?
     var smoothing = Settings.smoothing
@@ -55,10 +60,7 @@ final class GameView: MTKView, MTKViewDelegate {
             NSLog("GloomyBoy: Metal setup failed: \(error)")
         }
 
-        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: PPU.width, height: PPU.height, mipmapped: false)
-        td.usage = .shaderRead
-        texture = device.makeTexture(descriptor: td)
-        clearTexture()
+        makeTexture(width: 240, height: 160)
 
         let sd = MTLSamplerDescriptor()
         sd.minFilter = .nearest; sd.magFilter = .nearest
@@ -71,12 +73,21 @@ final class GameView: MTKView, MTKViewDelegate {
 
     required init(coder: NSCoder) { fatalError("not used") }
 
-    private func clearTexture() {
-        guard let texture else { return }
-        let black = [UInt32](repeating: 0xFF00_0000, count: PPU.width * PPU.height)
+    /// The size of the picture on the texture; it follows the running game.
+    private var frameWidth = 240, frameHeight = 160
+
+    /// Makes a black texture of the game's size.
+    private func makeTexture(width: Int, height: Int) {
+        guard let device else { return }
+        frameWidth = width
+        frameHeight = height
+        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        td.usage = .shaderRead
+        texture = device.makeTexture(descriptor: td)
+        let black = [UInt32](repeating: 0xFF00_0000, count: width * height)
         black.withUnsafeBytes {
-            texture.replace(region: MTLRegionMake2D(0, 0, PPU.width, PPU.height), mipmapLevel: 0,
-                            withBytes: $0.baseAddress!, bytesPerRow: PPU.width * 4)
+            texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
+                            withBytes: $0.baseAddress!, bytesPerRow: width * 4)
         }
     }
 
@@ -86,9 +97,13 @@ final class GameView: MTKView, MTKViewDelegate {
 
     func draw(in view: MTKView) {
         if let session {
+            if session.frames.width != frameWidth || session.frames.height != frameHeight {
+                makeTexture(width: session.frames.width, height: session.frames.height)
+                lastSequence = -1
+            }
             lastSequence = session.frames.read(since: lastSequence) { pixels in
-                texture.replace(region: MTLRegionMake2D(0, 0, PPU.width, PPU.height), mipmapLevel: 0,
-                                withBytes: pixels, bytesPerRow: PPU.width * 4)
+                texture.replace(region: MTLRegionMake2D(0, 0, frameWidth, frameHeight), mipmapLevel: 0,
+                                withBytes: pixels, bytesPerRow: frameWidth * 4)
             }
         }
         guard let pipeline, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
@@ -96,10 +111,10 @@ final class GameView: MTKView, MTKViewDelegate {
               let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
 
         let size = drawableSize
-        var scale = min(size.width / CGFloat(PPU.width), size.height / CGFloat(PPU.height))
+        var scale = min(size.width / CGFloat(frameWidth), size.height / CGFloat(frameHeight))
         if integerScaling && scale >= 1 { scale = floor(scale) }
-        let w = CGFloat(PPU.width) * scale / size.width * 2
-        let h = CGFloat(PPU.height) * scale / size.height * 2
+        let w = CGFloat(frameWidth) * scale / size.width * 2
+        let h = CGFloat(frameHeight) * scale / size.height * 2
         var rect = SIMD4<Float>(Float(-w / 2), Float(-h / 2), Float(w), Float(h))
 
         encoder.setRenderPipelineState(pipeline)

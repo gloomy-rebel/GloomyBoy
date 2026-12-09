@@ -1,3 +1,4 @@
+import GloomyBoyLibrary
 import GloomyBoyCore
 import AppKit
 
@@ -79,7 +80,8 @@ final class CheatsWindowController: NSWindowController, NSTableViewDataSource, N
         editButton.action = #selector(editCheat(_:))
         editButton.controlSize = .small
 
-        let note = NSTextField(labelWithString: "CodeBreaker, GameShark and Action Replay codes")
+        let note = NSTextField(labelWithString: CheatSupport.note(for: .gba))
+        noteField = note
         note.font = .systemFont(ofSize: 11)
         note.textColor = .secondaryLabelColor
         note.lineBreakMode = .byTruncatingTail
@@ -106,8 +108,11 @@ final class CheatsWindowController: NSWindowController, NSTableViewDataSource, N
         ])
     }
 
+    private var noteField: NSTextField?
+
     private func reload() {
         entries = session?.cheats ?? []
+        noteField?.stringValue = CheatSupport.note(for: session?.platform ?? .gba)
         window?.title = session.map { "Cheats — \($0.displayTitle)" } ?? "Cheats"
         emptyLabel.stringValue = session == nil ? "Open a game to add cheats." : "No cheats yet. Click + to add one."
         emptyLabel.isHidden = !entries.isEmpty
@@ -169,7 +174,7 @@ final class CheatsWindowController: NSWindowController, NSTableViewDataSource, N
 
     private func edit(_ entry: CheatEntry, isNew: Bool, completion: @escaping (CheatEntry) -> Void) {
         guard let window else { return }
-        let editor = CheatEditor(entry: entry, isNew: isNew)
+        let editor = CheatEditor(entry: entry, isNew: isNew, platform: session?.platform ?? .gba)
         window.beginSheet(editor.panel) { response in
             if response == .OK { completion(editor.result) }
             _ = editor // keep the editor alive while the sheet is up
@@ -230,12 +235,13 @@ private final class CheatEditor: NSObject, NSTextViewDelegate, NSTextFieldDelega
     private let status = NSTextField(wrappingLabelWithString: "")
     private let saveButton = NSButton(title: "Save", target: nil, action: nil)
 
-    static func lines(of code: String) -> [String] {
-        code.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-    }
+    private let platform: GamePlatform
 
-    init(entry: CheatEntry, isNew: Bool) {
+    static func lines(of code: String) -> [String] { CheatSupport.lines(of: code) }
+
+    init(entry: CheatEntry, isNew: Bool, platform: GamePlatform) {
         result = entry
+        self.platform = platform
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 320), styleMask: [.titled], backing: .buffered, defer: false)
         super.init()
         build(isNew: isNew)
@@ -272,7 +278,9 @@ private final class CheatEditor: NSObject, NSTextViewDelegate, NSTextFieldDelega
         codeView.isVerticallyResizable = true
         codeView.textContainer?.widthTracksTextView = true
 
-        let hint = NSTextField(wrappingLabelWithString: "One code per line: XXXXXXXX YYYY (CodeBreaker) or XXXXXXXX YYYYYYYY (GameShark v1/v2 or Action Replay MAX, told apart automatically). Lines starting with # are comments.")
+        let hint = NSTextField(wrappingLabelWithString: platform == .gba
+            ? "One code per line: XXXXXXXX YYYY (CodeBreaker) or XXXXXXXX YYYYYYYY (GameShark v1/v2 or Action Replay MAX, told apart automatically). Lines starting with # are comments."
+            : "One GameShark code per line: eight hex digits, like 01FF16D0. Lines starting with # are comments.")
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
 
@@ -323,8 +331,7 @@ private final class CheatEditor: NSObject, NSTextViewDelegate, NSTextFieldDelega
             return
         }
         do {
-            let cheat = try CheatCode(code)
-            status.stringValue = "✓ \(cheat.format.name) code"
+            status.stringValue = "✓ \(try CheatSupport.describe(code, platform: platform))"
             status.textColor = .systemGreen
             saveButton.isEnabled = true
         } catch {

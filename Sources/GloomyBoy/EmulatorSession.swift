@@ -1,19 +1,27 @@
 import GloomyBoyCore
+import GloomyBoyLibrary
 import Foundation
 import Synchronization
 
 /// Latest finished frame, shared between the emulation thread and the renderer.
 final class FrameStore: @unchecked Sendable {
     private let lock = NSLock()
-    private let pixels = UnsafeMutablePointer<UInt32>.allocate(capacity: PPU.width * PPU.height)
+    let width: Int
+    let height: Int
+    private let pixels: UnsafeMutablePointer<UInt32>
     private var sequence = 0
 
-    init() { pixels.initialize(repeating: 0xFF00_0000, count: PPU.width * PPU.height) }
+    init(width: Int, height: Int) {
+        self.width = width
+        self.height = height
+        pixels = .allocate(capacity: width * height)
+        pixels.initialize(repeating: 0xFF00_0000, count: width * height)
+    }
     deinit { pixels.deallocate() }
 
     func publish(_ source: UnsafePointer<UInt32>) {
         lock.lock()
-        pixels.update(from: source, count: PPU.width * PPU.height)
+        pixels.update(from: source, count: width * height)
         sequence += 1
         lock.unlock()
     }
@@ -27,11 +35,12 @@ final class FrameStore: @unchecked Sendable {
     }
 }
 
-/// One running game: owns the GBA, runs it on a dedicated thread, and handles save files.
+/// One running game: owns its console, runs it on a dedicated thread, and handles save files.
 final class EmulatorSession: @unchecked Sendable {
-    let gba: GBA
+    let core: EmulationCore
+    let platform: GamePlatform
     let romURL: URL
-    let frames = FrameStore()
+    let frames: FrameStore
     /// The name shown in window titles, e.g. "Pokémon: Emerald Version".
     let displayTitle: String
     /// Names the save, clock, state and cheat files: the ROM's SHA-1, so they follow the game
@@ -53,29 +62,27 @@ final class EmulatorSession: @unchecked Sendable {
     private let finished = DispatchSemaphore(value: 0)
     private let ioQueue = DispatchQueue(label: "rebel.gloomy.GloomyBoy.saves", qos: .utility)
 
-    init(romURL: URL, fileKey: String, displayTitle: String? = nil, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
+    init(romURL: URL, platform: GamePlatform, fileKey: String, displayTitle: String? = nil, biosURL: URL?, showBootLogo: Bool, audio: AudioRingBuffer) throws {
         self.romURL = romURL
+        self.platform = platform
         self.fileKey = fileKey
         self.displayTitle = displayTitle ?? romURL.deletingPathExtension().lastPathComponent
-        let cart = try Cartridge(url: romURL)
-        let bios = try biosURL.map { try BIOSImage.load(url: $0) }
-        gba = try GBA(cartridge: cart, bios: bios, skipBootLogo: !showBootLogo, audio: audio)
+        switch platform {
+        case .gba: core = try AdvanceCore(romURL: romURL, biosURL: biosURL, showBootLogo: showBootLogo, audio: audio)
+        case .gb, .gbc: core = try HandheldCore(romURL: romURL, audio: audio)
+        }
+        frames = FrameStore(width: core.screenWidth, height: core.screenHeight)
 
         saveURL = Settings.supportDirectory("Saves").appendingPathComponent(fileKey + ".sav")
         stateBase = Settings.supportDirectory("States").appendingPathComponent(fileKey)
-        if let backup = cart.backup, let data = try? Data(contentsOf: saveURL) {
-            backup.load([UInt8](data))
-        }
+        if let data = try? Data(contentsOf: saveURL) { core.loadSave([UInt8](data)) }
         // The clock's mode and the time a game set live next to the save, as on a real cartridge.
-        if let rtc = cart.gpio?.rtc, let data = try? Data(contentsOf: rtcURL) {
-            rtc.loadPersistentData([UInt8](data))
-        }
-        lastRTCData = cart.gpio?.rtc.persistentData
+        if let data = try? Data(contentsOf: rtcURL) { core.loadClock([UInt8](data)) }
 
         if let data = try? Data(contentsOf: cheatsURL),
            let saved = try? JSONDecoder().decode([CheatEntry].self, from: data) {
             cheats = saved
-            gba.cheats = Self.compile(saved)
+            core.setCheats(Self.compile(saved))
         }
     }
 
@@ -86,7 +93,7 @@ final class EmulatorSession: @unchecked Sendable {
         didSet {
             guard cheats != oldValue else { return }
             let compiled = Self.compile(cheats)
-            perform { [self] in gba.cheats = compiled }
+            perform { [self] in core.setCheats(compiled) }
             let url = cheatsURL
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -98,15 +105,14 @@ final class EmulatorSession: @unchecked Sendable {
     }
 
     /// The enabled cheats that parse; the Cheats window only saves valid codes.
-    private static func compile(_ entries: [CheatEntry]) -> [CheatCode] {
-        entries.filter(\.enabled).compactMap { try? CheatCode($0.code) }
+    private static func compile(_ entries: [CheatEntry]) -> [String] {
+        entries.filter(\.enabled).map(\.code)
     }
 
     private var rtcURL: URL { saveURL.deletingPathExtension().appendingPathExtension("rtc") }
     private var cheatsURL: URL {
         Settings.supportDirectory("Cheats").appendingPathComponent(fileKey + ".json")
     }
-    private var lastRTCData: [UInt8]?
 
     // MARK: - Controls (any thread)
 
@@ -135,11 +141,11 @@ final class EmulatorSession: @unchecked Sendable {
         commandLock.unlock()
     }
 
-    func reset() { perform { [self] in gba.reset(); message("Reset") } }
+    func reset() { perform { [self] in core.reset(); message("Reset") } }
 
     func saveState(slot: Int) {
         perform { [self] in
-            let data = Data(gba.saveState())
+            let data = Data(core.saveState())
             let url = stateURL(slot)
             ioQueue.async {
                 do {
@@ -159,7 +165,7 @@ final class EmulatorSession: @unchecked Sendable {
                 return
             }
             do {
-                try gba.loadState([UInt8](data))
+                try core.loadState([UInt8](data))
                 message("Loaded state \(slot)")
             } catch {
                 message("Could not load state \(slot): \(error)")
@@ -209,7 +215,7 @@ final class EmulatorSession: @unchecked Sendable {
         func ticks(_ nanoseconds: Double) -> UInt64 {
             UInt64(nanoseconds * Double(timebase.denom) / Double(timebase.numer))
         }
-        let frameNanos = 1e9 / GBA.framesPerSecond
+        let frameNanos = 1e9 / core.framesPerSecond
         var next = now()
         var framesSinceSave = 0
 
@@ -222,10 +228,10 @@ final class EmulatorSession: @unchecked Sendable {
             }
 
             let ff = fastForward
-            gba.setButtons(GBAButtons(rawValue: buttons.load(ordering: .relaxed)))
-            gba.audioMuted = ff
-            gba.runFrame()
-            frames.publish(gba.framebuffer)
+            core.setButtons(GBAButtons(rawValue: buttons.load(ordering: .relaxed)))
+            core.audioMuted = ff
+            core.runFrame()
+            frames.publish(core.framebuffer)
 
             framesSinceSave += 1
             if framesSinceSave >= 60 {
@@ -238,7 +244,7 @@ final class EmulatorSession: @unchecked Sendable {
             if speed == 0 { next = now(); continue }
             var duration = frameNanos / Double(speed)
             if !ff {
-                let fill = gba.audio.available
+                let fill = core.audio.available
                 if fill < 1200 { duration *= 0.99 } else if fill > 3200 { duration *= 1.01 }
             }
             next &+= ticks(duration)
@@ -256,16 +262,13 @@ final class EmulatorSession: @unchecked Sendable {
 
     /// Writes the save file if the game changed it. Called on the emulation thread or after it stops.
     private func writeSave(sync: Bool) {
-        if let rtc = gba.cartridge.gpio?.rtc, rtc.persistentData != lastRTCData {
-            let data = rtc.persistentData
-            lastRTCData = data
+        if let data = core.takeChangedClock() {
             let url = rtcURL
             let write = { try? Data(data).write(to: url, options: .atomic) }
             if sync { _ = ioQueue.sync(execute: write) } else { ioQueue.async { _ = write() } }
         }
-        guard let backup = gba.cartridge.backup, backup.dirty else { return }
-        backup.dirty = false
-        let data = Data(backup.saveData)
+        guard let bytes = core.takeChangedSave() else { return }
+        let data = Data(bytes)
         let url = saveURL
         let write = {
             do { try data.write(to: url, options: .atomic) } catch { self.message("Could not write save: \(error.localizedDescription)") }
