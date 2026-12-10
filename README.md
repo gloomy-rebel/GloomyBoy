@@ -4,9 +4,7 @@
 
 # GloomyBoy
 
-### 🤖 One of the first fully playable Game Boy Advance and Game Boy Color emulators in the world vibe-coded from scratch.
-
-**A Game Boy Color and Game Boy Advance emulator for macOS, written in pure Swift, entirely by AI.**<br>
+**A Game Boy Color and Game Boy Advance emulator for macOS, written in pure Swift.**<br>
 Play with your keyboard or a Bluetooth controller.
 
 AppKit · Metal · AVFoundation · GameController, and nothing else.
@@ -16,7 +14,6 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 ![Metal](https://img.shields.io/badge/rendering-Metal-8A8A8A)
 ![Controllers](https://img.shields.io/badge/controllers-Xbox%20%C2%B7%20PlayStation%20%C2%B7%20MFi-107C10?logo=xbox&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2EA44F)
-[![100% vibe-coded with Claude Code](https://img.shields.io/badge/100%25%20vibe--coded-Claude%20Code-D97757)](#-vibe-coded-from-scratch)
 
 <img src="docs/images/demo.png" width="720" alt="GloomyBoy running the bundled demo ROM">
 
@@ -28,7 +25,6 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 
 ## Highlights
 
-- 🤖 **Vibe-coded from scratch.** Every part of the emulator was written by AI in Claude Code, from the CPU to the game library, with no third-party code. One of the first Game Boy Advance and Game Boy Color emulators in the world made this way that plays commercial games.
 - 🕹️ **Plays real games.** Game Boy Advance, Game Boy Color and original Game Boy games run with full graphics and sound, battery saves and the cartridge real-time clock.
 - 📚 **Game library.** Add your games once and pick them from their box art. GloomyBoy keeps its own copy, and shows each game's real name and cover.
 - 🎮 **Play with a controller.** Pair an Xbox controller over Bluetooth and play; PlayStation and MFi controllers work too. Remap any control by pressing the button you want.
@@ -55,41 +51,6 @@ AppKit · Metal · AVFoundation · GameController, and nothing else.
 | **Cheats** | Game Boy Advance: CodeBreaker, GameShark v1/v2 and Action Replay MAX (GameShark v3) codes, including conditional, keypad, slide, fill and ROM-patch codes; the format is detected automatically. Game Boy and Game Boy Color: GameShark codes. Managed per game in a Cheats window |
 | **Library** | A grid of your Game Boy, Game Boy Color and Game Boy Advance games with box art and official titles, matched by checksum; GloomyBoy plays its own copy of each ROM; open, pause, stop and delete from a context menu |
 | **App** | 9 save-state slots, fast-forward, 1×–6× window sizes, integer and smooth scaling, full screen, drag and drop, recent ROMs, rebindable keys |
-
-## 🤖 Vibe-coded from scratch
-
-GloomyBoy is one of the first fully playable Game Boy Advance and Game Boy Color emulators in the world written
-entirely by AI. All of its code was written by Claude in
-[Claude Code](https://claude.com/claude-code), directed by the author's prompts and working from
-public hardware documentation. It contains no code from other emulators and uses no third-party
-libraries, only Apple's frameworks.
-
-**What the AI built**
-
-| Part | What it does |
-| --- | --- |
-| CPU | ARM7TDMI interpreter with the full ARM and Thumb instruction sets, and an SM83 interpreter for the Game Boy and Game Boy Color |
-| Video | All six Game Boy Advance display modes, sprites, windows, blending, brightness effects and mosaic, and the Game Boy and Game Boy Color screens, drawn with Metal |
-| Audio | The four legacy channels, Direct Sound, and the BIOS sound driver with its mixer and reverb; the Game Boy's four channels |
-| BIOS | A high-level BIOS, so no BIOS dump is needed |
-| Cartridge | SRAM, Flash and EEPROM saves, the cartridge real-time clock, and the Game Boy mappers MBC1, MBC2, MBC3 and MBC5 |
-| App | Save states, fast-forward, scaling, controllers with remapping, cheats in four formats, and a game library with covers |
-| Tools | `gloomyboy-cli`, a headless runner used to test games with scripted input, screenshots and memory reads |
-
-**How it was checked**
-
-- Dozens of ROMs, more than 50 in all:
-  - 14 public test ROMs from the gba-tests and armwrestler suites, which all pass;
-  - 15 public Game Boy test ROMs: Blargg's CPU and timing tests pass, and the acid2 graphics tests render correctly;
-  - 3 hand-written demo ROMs (`Tests/roms`);
-  - more than 20 small test ROMs that the unit tests assemble and run.
-- Commercial games were played from boot, saving in game and continuing after a restart.
-- Bugs found by playing were fixed and covered by a test. For example, partial brightness
-  fades did nothing, so a game menu that dims the options that aren't selected showed no
-  selected option.
-
-Other AI-built Game Boy Advance emulators exist, so GloomyBoy doesn't claim to be the first, but it is one of
-the earliest in the world to run commercial games as a native, complete app.
 
 ## Getting started
 
