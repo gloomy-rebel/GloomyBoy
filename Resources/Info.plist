@@ -31,7 +31,7 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSHumanReadableCopyright</key>
-    <string>A Game Boy Color and Game Boy Advance emulator written in Swift.</string>
+    <string>A Game Boy Color and Game Boy Advance emulator written in Swift. Licensed under the MIT License.</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

@@ -397,5 +397,7 @@ through their intros and into gameplay. Checked along the way:
 
 ## Legal
 
+GloomyBoy is released under the [MIT License](LICENSE).
+
 GloomyBoy is not affiliated with or endorsed by Nintendo. Game Boy, Game Boy Color and Game Boy Advance are trademarks
 of Nintendo. Use only games and BIOS dumps you own.
